@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { MailOpen, PenLine, Link2, Check, X } from "lucide-react";
-import { mail, type Home, type Box, type Card } from "./api";
+import { client, mail, type Home, type Box, type Card } from "./api";
+import { google, GoogleMark, returned } from "./google";
 import { Art } from "./art";
 import { go, date, copy, ask } from "./ui";
 // The desk: letters received, dropped in a loose pile.
@@ -11,6 +12,8 @@ export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
   useEffect(() => {
     if (!home.box.name) welcome(home.box);
   }, [home.box]);
+  // A Google link that came back failed is explained here, on the desk.
+  const [failed, clear] = useState(returned);
   const [hint, show] = useState(
     guest && inbox.length >= 3 && !localStorage.getItem("dismiss"),
   );
@@ -25,9 +28,17 @@ export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
   const label = (c: Card) => c.signed;
   return (
     <section className="desk">
+      {failed && (
+        <div className="notice" role="alert">
+          <span>{failed}</span>
+          <button type="button" aria-label="關閉提醒" onClick={() => clear("")}>
+            <X />
+          </button>
+        </div>
+      )}
       {hint && (
         <div className="notice">
-          <a href="/settings">已有三封信，連結帳號保存它們</a>
+          <a href="/settings">已有三封信，連結 Google 保存它們</a>
           <button
             type="button"
             aria-label="關閉提醒"
@@ -142,7 +153,27 @@ async function welcome(box: Box) {
     placeholder: "名字（暱稱）",
     ok: "開始",
     cancel: false,
-    aside: { text: "已有帳號？登入", href: "/settings" },
+    // With a name, Google can keep this mailbox for other devices too; it
+    // stays optional. Someone who has one already signs in with Google.
+    ...(client && {
+      alt: {
+        kind: "google",
+        label: (
+          <>
+            <GoogleMark />
+            透過 Google 繼續
+          </>
+        ),
+        pick: async (name: string) => {
+          await keep(box, { name: name.slice(0, 30), published: true });
+          await google(true, "/desk");
+        },
+      },
+      aside: {
+        text: "已有帳號？使用 Google 帳戶登入",
+        run: () => google(false),
+      },
+    }),
   });
   if (name) await keep(box, { name: name.slice(0, 30), published: true });
   else welcomed = false;

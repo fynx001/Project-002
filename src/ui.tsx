@@ -218,8 +218,12 @@ type AskOptions = {
   max?: number;
   // false: the question must be answered (no cancel, no Esc, no backdrop).
   cancel?: false;
-  // A quiet way out below the buttons, such as signing in instead.
-  aside?: { text: string; href: string };
+  // A second way to answer, below the main button: it also needs the text,
+  // and does its own work with it (such as going on to Google).
+  alt?: { label: ReactNode; kind?: string; pick: (text: string) => unknown };
+  // A quiet way out below the buttons, such as signing in instead: either a
+  // page to go to, or something to do in place of answering.
+  aside?: { text: string; href?: string; run?: () => unknown };
 };
 function Ask({
   title,
@@ -229,11 +233,24 @@ function Ask({
   ok = "確定",
   max = 30,
   cancel,
+  alt,
   aside,
   end,
 }: AskOptions & { end: (text: string | null) => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const [text, set] = useState(value);
+  const [busy, wait] = useState(false);
+  // Runs work that leaves the page; on failure the dialog stays to retry.
+  const run = async (work: () => unknown) => {
+    wait(true);
+    try {
+      await work();
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  };
   useEffect(() => box.current!.showModal(), []);
   return (
     <dialog
@@ -278,15 +295,28 @@ function Ask({
             {ok}
           </button>
         </div>
+        {alt && (
+          <button
+            type="button"
+            className={"action ask-alt " + (alt.kind ?? "")}
+            disabled={!text.trim() || busy}
+            onClick={() => run(() => alt.pick(text.trim()))}
+          >
+            {alt.label}
+          </button>
+        )}
         {aside && (
           <a
             className="ask-aside"
-            href={aside.href}
+            href={aside.href ?? "#"}
+            aria-disabled={busy}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
+              if (busy) return;
+              if (aside.run) return run(aside.run);
               end(null);
-              go(aside.href);
+              if (aside.href) go(aside.href);
             }}
           >
             {aside.text}

@@ -1943,7 +1943,7 @@ html.locked body {
   color: #f6c9c3;
   background: rgba(242, 177, 171, 0.16);
 }
-.desk-mode .action:disabled:not([aria-busy="true"]) {
+.desk-mode .action:not(.google):disabled:not([aria-busy="true"]) {
   background: rgba(255, 250, 242, 0.08);
   color: rgba(255, 250, 242, 0.55);
 }
@@ -2137,6 +2137,17 @@ html.locked body {
 .ask-ok {
   background: var(--berry);
   color: var(--snow);
+}
+.ask .ask-alt {
+  width: 100%;
+  margin-top: 10px;
+}
+/* Google's button keeps its own colours when disabled, on any page. */
+.action.google:disabled {
+  opacity: 0.5;
+  background: #fff;
+  color: #1f1f1f;
+  border-color: #747775;
 }
 .ask-aside {
   display: block;
