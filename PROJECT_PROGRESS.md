@@ -4,6 +4,10 @@
 
 ## 已完成
 
+- [x] 2026-12-18 「分享連結」改叫出系統分享選單（使用者要求，iPhone 的 AirDrop／訊息／LINE 那個）：新增 shareLink()，有 navigator.share 就開分享選單（標題 MerryMe），使用者關掉選單不做事；沒有分享選單或失敗才退回複製並顯示「已複製」。主頁膠囊、空主頁文字連結、卡片頁「分享」按鈕共用。瀏覽器測試改為攔截 navigator.share 並檢查分享出的 /u 連結；另以刪除 share 的瀏覽器確認退回複製正常。prettier、tsc、npm test 6 通過、瀏覽器流程通過。iPhone 實機待確認。
+
+- [x] 2026-12-18 漢堡選單往右 7px（使用者要求）：置中在分享連結膠囊與螢幕右緣之間（量測 390 寬：膠囊右緣 316、圖示中心 353＝中點），用 translate 只移圖示、不推動膠囊；其他頁同步。瀏覽器流程通過。
+
 - [x] 2026-12-18 網址改為 https://merryme.fynx-projects.workers.dev（使用者在 Cloudflare 把 Worker 改名為 merryme）：wrangler.jsonc 的 name 與 VAPID_SUBJECT 同步更新。48d360f 以 merryme 建置成功，新網址 bundle 與本機一致；舊網址 project-002 已回 404。Supabase 的 Site URL / Redirect URLs 需改成新網址（使用者操作）；舊網址上開過的通知要在新網址重開。
 
 - [x] 2026-12-18 主頁卡片堆改成整齊的一疊（使用者給參考圖：綁好的一疊舊信）：旋轉縮到 ±4° 內，散開距離縮小，每張只往四邊露出一點。截圖確認，瀏覽器流程通過。

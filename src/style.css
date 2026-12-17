@@ -1803,6 +1803,10 @@ html.locked body {
   box-shadow: none;
   color: var(--action-text);
 }
+/* Centred in the space between the share pill and the screen's edge. */
+.burger {
+  translate: 7px 0;
+}
 .burger svg {
   width: 26px;
   height: 26px;

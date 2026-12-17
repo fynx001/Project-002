@@ -129,6 +129,20 @@ export async function copy(url: string) {
     return false;
   }
 }
+// Opens the system share sheet (AirDrop, Messages, LINE…) where there is
+// one; elsewhere copies the link. True only when the link was copied, so
+// the caller can say so; a share sheet the person closes does nothing.
+export async function shareLink(url: string) {
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title: "MerryMe", url });
+      return false;
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return false;
+    }
+  }
+  return copy(url);
+}
 export function Share({ path }: { path: string }) {
   const url = location.origin + path;
   const [copied, set] = useState(false);
@@ -146,10 +160,7 @@ export function Share({ path }: { path: string }) {
           {copied ? <Check /> : <Copy />}
         </Button>
         {typeof navigator.share === "function" && (
-          <Button
-            kind="primary"
-            click={() => navigator.share({ url }).catch(() => {})}
-          >
+          <Button kind="primary" click={() => shareLink(url)}>
             {t("分享")}
             <Send />
           </Button>

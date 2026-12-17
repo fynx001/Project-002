@@ -12,6 +12,13 @@ try {
     });
     p.setDefaultTimeout(6000);
     await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    // Stands in for the system share sheet and remembers the link handed
+    // to it.
+    await p.addInitScript(() => {
+      navigator.share = async (d) => {
+        window.shared = d.url;
+      };
+    });
     p.on("pageerror", (e) => console.error(e.message));
     p.on("dialog", (d) => {
       console.log(d.message());
@@ -74,7 +81,7 @@ try {
   await a.screenshot({ path: "/private/tmp/merry-desk.png" });
   // A already has a name, so sharing asks nothing.
   await a.getByText("分享連結").click();
-  await a.getByText("已複製").waitFor();
+  await a.waitForFunction(() => window.shared);
   assert.equal(await a.getByRole("dialog").count(), 0);
   // The name can be changed from the menu, in the app's own dialog.
   await a.getByRole("button", { name: "選單", exact: true }).click();
@@ -85,7 +92,7 @@ try {
   await a.getByRole("button", { name: "儲存" }).click();
   await a.locator(".who h2", { hasText: "愛麗絲" }).waitFor();
   await a.getByRole("button", { name: "關閉選單" }).click();
-  const link = await a.evaluate(() => navigator.clipboard.readText());
+  const link = await a.evaluate(() => window.shared);
   assert.match(link, /\/u\/[0-9a-f-]+$/);
   await b.goto(link);
   await b.getByText("寫給 愛麗絲").waitFor();
@@ -119,7 +126,7 @@ try {
   );
   await a.goto(base);
   await a.getByText("分享連結").click();
-  await a.getByText("已複製").waitFor();
+  await a.waitForFunction(() => window.shared);
   await a.getByRole("button", { name: "選單", exact: true }).click();
   await a.getByRole("link", { name: "送出的卡" }).click();
   await a.locator(".mail-list a").first().click();

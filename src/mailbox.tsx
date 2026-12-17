@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { PenLine, Link2, Check } from "lucide-react";
 import { mail, type Home, type Box, type Card } from "./api";
 import { Art } from "./art";
-import { go, date, copy, ask } from "./ui";
+import { go, date, shareLink, ask } from "./ui";
 import { t, lang } from "./i18n";
 // The desk: letters received, dropped in a loose pile.
 export function Mailroom({ home }: { home: Home }) {
@@ -164,14 +164,15 @@ export async function rename(box: Box, ok = t("確定")) {
   await keep(box, { name: name.slice(0, 30), published: true });
   return true;
 }
-// Copies the link that opens a card addressed to you; sits left of the menu.
-// Share the mailbox: name it if it has no name yet, then copy its /u link.
+// Shares the link that opens a card addressed to you; sits left of the menu.
+// Share the mailbox: name it if it has no name yet, then hand its /u link to
+// the system share sheet (copied instead where there is none).
 function useShare(box: Box) {
   const [copied, mark] = useState(false);
   const share = async () => {
     if (!box.published && !(box.name ? await publish(box) : await rename(box)))
       return;
-    mark(await copy(location.origin + "/u/" + box.slug));
+    mark(await shareLink(location.origin + "/u/" + box.slug));
     setTimeout(() => mark(false), 1800);
   };
   return [copied, share] as const;
