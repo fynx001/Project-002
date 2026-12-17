@@ -8,7 +8,11 @@ import { t, lang } from "./i18n";
 export function Mailroom({ home }: { home: Home }) {
   const { inbox } = home;
   const [all, expand] = useState(false);
-  const list = inbox;
+  // Unopened cards lie on top; ones already read go underneath.
+  const list = [
+    ...inbox.filter((c) => !c.opened),
+    ...inbox.filter((c) => c.opened),
+  ];
   useEffect(() => {
     if (!home.box.name) welcome(home.box);
   }, [home.box]);
@@ -41,12 +45,12 @@ export function Mailroom({ home }: { home: Home }) {
         <div className="spread">
           {list.map((c, i) => (
             <a
-              className={"letter" + (c.opened ? "" : " unread")}
+              className={"letter" + (c.opened ? " read" : " unread")}
               key={c.id}
               href={"/read/" + c.id}
               style={{ rotate: tilt(i) + "deg" }}
             >
-              <Art card={c} env res={1} />
+              <Art card={c} env read={c.opened} res={1} />
               <span>
                 {label(c)}
                 <small>{date(c.sent)}</small>
@@ -60,7 +64,7 @@ export function Mailroom({ home }: { home: Home }) {
             const [x, y, r] = scatter[i];
             return (
               <a
-                className={"letter" + (c.opened ? "" : " unread")}
+                className={"letter" + (c.opened ? " read" : " unread")}
                 key={c.id}
                 href={"/read/" + c.id}
                 aria-label={label(c) + "，" + date(c.sent)}
@@ -74,7 +78,7 @@ export function Mailroom({ home }: { home: Home }) {
                   } as CSSProperties
                 }
               >
-                <Art card={c} env res={1} />
+                <Art card={c} env read={c.opened} res={1} />
                 <span className="tag">
                   {label(c)} · {date(c.sent)}
                 </span>
@@ -86,7 +90,7 @@ export function Mailroom({ home }: { home: Home }) {
       {list.length > scatter.length && (
         <div className="desk-foot">
           <button type="button" className="link" onClick={() => expand(!all)}>
-            {all ? t("收回桌上") : t("攤開全部 {n} 封", { n: list.length })}
+            {all ? t("收起來") : t("攤開全部 {n} 封", { n: list.length })}
           </button>
         </div>
       )}
@@ -95,14 +99,17 @@ export function Mailroom({ home }: { home: Home }) {
   );
 }
 // Where each letter lands on the desk: x, y offsets (% of card) and tilt.
+// A real stack of letters: roughly squared up, each one put down a little
+// off and a little turned, with no pattern to it; the top ones cover most
+// of those below.
 const scatter = [
-  [0, 0, -5],
-  [-8, -38, 9],
-  [9, 40, -11],
-  [-12, 30, 6],
-  [12, -30, -8],
-  [-4, -62, 3],
-  [5, 64, -3],
+  [0, 0, -3],
+  [5, -8, 4],
+  [-4, -5, 8],
+  [10, 4, -2],
+  [7, 10, 6],
+  [-9, 7, -8],
+  [2, -13, 11],
 ];
 const tilt = (i: number) => (((i * 47) % 9) - 4) * 0.9;
 // Asks for the name friends will write to, then opens the mailbox to them.

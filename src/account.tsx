@@ -68,7 +68,7 @@ export function SignIn() {
       <section className="panel sign-in">
         <p>
           {t(
-            "登入後就能在桌面收信，換裝置也找得回來。之前寫過、收過的卡片會一起帶進帳號。",
+            "登入後就能在主頁收卡片，換裝置也找得回來。之前寫過、收過的卡片會一起帶進帳號。",
           )}
         </p>
         {failed && (

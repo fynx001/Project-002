@@ -47,7 +47,7 @@ try {
   console.log(await a.locator("body").innerText());
   await a.screenshot({ path: "/private/tmp/merry-home.png" });
   await a.getByRole("button", { name: "寫信", exact: true }).click();
-  async function send(p, name, button = "確認投遞") {
+  async function send(p, name, button = "寄出") {
     await p.getByRole("radio", { name: "胡桃鉗" }).click();
     await click(p, "下一步");
     await p.getByRole("radio", { name: "牛皮" }).click();
@@ -57,7 +57,7 @@ try {
     await p.getByLabel("署名").fill(name);
     await p.getByLabel("內容").fill("Hello 🌞\n今天好嗎？");
     await click(p, "預覽");
-    await click(p, button);
+    await p.getByRole("button", { name: button, exact: true }).click();
     await p.waitForSelector(".success");
   }
   await send(a, "A", "取得連結");
@@ -67,7 +67,7 @@ try {
   await click(b, "下載卡片");
   assert.equal((await file).suggestedFilename(), "card.png");
   await click(b, "回信給 A");
-  await send(b, "B");
+  await send(b, "B", "回信");
   await a.goto(base);
   await a.locator(".pile .letter").first().waitFor();
   assert.match(await a.locator(".pile .tag").first().innerText(), /^B · /);

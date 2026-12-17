@@ -181,7 +181,7 @@ export function Back({ to = "/desk", text = "返回", bare = false }) {
 }
 // Lucide's house, but the base line stops at the door, so the door stands
 // open at the bottom like a ㄇ.
-function House() {
+export function House() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -202,7 +202,7 @@ function House() {
 }
 // Straight to the desk, whatever came before: a house, not an arrow, so it
 // is never mistaken for a step back.
-export function HomeLink({ text = "回到書桌", bare = false }) {
+export function HomeLink({ text = "回到主頁", bare = false }) {
   return (
     <a
       className={"back" + (bare ? " bare" : "")}

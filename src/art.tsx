@@ -295,12 +295,17 @@ function wrap(c: C, s: string, width: number) {
   }
   return out;
 }
-function letter(c: C, l: Letter, env: boolean, open = false) {
+function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   const { rect, path } = brush(c);
-  const { envelope = 3, mark = 3, font = 0, ink = 1, paper = 3 } = l.design;
+  const { envelope = 3, mark = 3, font = 0, ink = 1, paper = 0 } = l.design;
   if (env) {
     const tex = paperArt[envelope] ?? paperArt[0];
     const sheet = flapArt[envelope] ?? flapArt[0];
+    // A card already read sits in its envelope with the flap folded back up.
+    if (read) {
+      opened(c, tex, sheet, l);
+      return;
+    }
     let fill: string | CanvasPattern = paperColors[envelope] ?? paperColors[0];
     if (tex.naturalWidth) {
       const w = tex.naturalWidth;
@@ -350,7 +355,8 @@ function letter(c: C, l: Letter, env: boolean, open = false) {
   const line = 34 * S;
   c.font = 18 * S + "px " + family;
   const rows = wrap(c, l.body.split("\n").slice(0, 101).join("\n"), width);
-  const dear = l.addressed ? 33 * S : 0; // 20px line plus its 4px margin
+  const greet = l.addressed && !l.parent ? "Dear " + l.addressed : "";
+  const dear = greet ? 33 * S : 0; // 20px line plus its 4px margin
   const sign = 35 * S; // the signature field: text and its padding
   const height = Math.max(
     (600 * 7) / 5,
@@ -362,8 +368,8 @@ function letter(c: C, l: Letter, env: boolean, open = false) {
   c.scale(scale, scale);
   const color = [green, "#343544", "#913a35", "#31548b"][ink];
   // The letter sheet: the chosen paper scaled to the page width, repeating down.
-  const tex = letterArt[paper] ?? letterArt[3];
-  rect(0, 0, 600, height, paperColors[paper] ?? paperColors[3]);
+  const tex = letterArt[paper] ?? letterArt[0];
+  rect(0, 0, 600, height, paperColors[paper] ?? paperColors[0]);
   if (tex.naturalWidth) {
     const fill = c.createPattern(tex, "repeat");
     if (fill) {
@@ -375,9 +381,9 @@ function letter(c: C, l: Letter, env: boolean, open = false) {
   c.fillStyle = color;
   c.textBaseline = "middle";
   c.textAlign = "left";
-  if (l.addressed) {
+  if (greet) {
     c.font = 20 * S + "px " + family;
-    c.fillText("Dear " + l.addressed, padSide, padTop + 14.5 * S, width);
+    c.fillText(greet, padSide, padTop + 14.5 * S, width);
   }
   c.font = 18 * S + "px " + family;
   rows.forEach((row, i) =>
@@ -459,6 +465,72 @@ function face(c: C, cover: number, h: number) {
     h,
   );
 }
+// A read card on the desk, as the preview leaves an envelope it opens: the
+// flap folded back up (on a canvas OPEN_LIFT taller), the card's cover in
+// the envelope, and the pocket in front with its V-shaped mouth. Some cards
+// sit pulled partway out, as a reader leaves them.
+const OPEN_LIFT = 228;
+function opened(
+  c: C,
+  tex: HTMLImageElement,
+  flapTex: HTMLImageElement,
+  l: Letter,
+) {
+  const { rect, path } = brush(c);
+  const { envelope = 3, mark = 3, cover = 0 } = l.design;
+  const base = paperColors[envelope] ?? paperColors[0];
+  const inside = "rgba(70, 45, 20, 0.16)";
+  const paper = (img: HTMLImageElement, y: number) => {
+    if (!img.naturalWidth) return;
+    const w = img.naturalWidth;
+    c.drawImage(img, 0, 0, w, w * 0.6, 0, y, 600, 360);
+  };
+  c.save();
+  c.translate(0, OPEN_LIFT);
+  // The flap's inside, standing up from the hinge.
+  c.save();
+  c.clip(new Path2D(`M0 0L300 ${-OPEN_LIFT}L600 0Z`));
+  rect(0, -OPEN_LIFT, 600, OPEN_LIFT, base);
+  paper(flapTex.naturalWidth ? flapTex : tex, -OPEN_LIFT);
+  rect(0, -OPEN_LIFT, 600, OPEN_LIFT, inside);
+  c.restore();
+  // The envelope's back, seen through the mouth.
+  rect(0, 0, 600, 360, base);
+  paper(tex, 0);
+  rect(0, 0, 600, 360, inside);
+  // The card's cover inside, at the size the preview tucks it in.
+  const id = (l as Letter & { id?: string }).id ?? "";
+  const out = parseInt(id.slice(-2), 16) % 3 === 0 ? 120 : 0;
+  const w = 556;
+  const h = (w * 380) / 600;
+  c.save();
+  c.shadowColor = "rgba(70, 45, 20, 0.3)";
+  c.shadowBlur = 12;
+  c.beginPath();
+  c.roundRect((600 - w) / 2, (360 - h) / 2 - out, w, h, 8);
+  c.fillStyle = "#1f3d35";
+  c.fill();
+  c.restore();
+  c.save();
+  c.clip();
+  c.translate((600 - w) / 2, (360 - h) / 2 - out);
+  c.scale(w / 600, w / 600);
+  face(c, cover, 380);
+  c.restore();
+  // The pocket in front.
+  c.save();
+  c.shadowColor = "rgba(70, 45, 20, 0.22)";
+  c.shadowBlur = 10;
+  c.shadowOffsetY = -2;
+  c.clip(new Path2D("M0 0L300 165.6L600 0V360H0Z"));
+  rect(0, 0, 600, 360, base);
+  paper(tex, 0);
+  c.restore();
+  path("M0 0L300 165.6L600 0", "#5b3d2230", 1);
+  path("M0 360L216 164M600 360L384 164", "#5b3d2230", 1.5);
+  postmark(c, mark, (l as Letter & { sent?: string }).sent);
+  c.restore();
+}
 export function Art({
   box,
   card,
@@ -467,10 +539,12 @@ export function Art({
   bare = false,
   front = false,
   open = false,
+  read = false,
   res = 2,
   id,
 }: {
   open?: boolean;
+  read?: boolean;
   front?: boolean;
   box?: Box;
   card?: Letter;
@@ -492,7 +566,7 @@ export function Art({
           coverArt[card.design.cover ?? 0] ?? coverArt[0],
           paperArt[card.design.envelope ?? 3] ?? paperArt[0],
           flapArt[card.design.envelope ?? 3] ?? flapArt[0],
-          letterArt[card.design.paper ?? 3] ?? letterArt[3],
+          letterArt[card.design.paper ?? 0] ?? letterArt[0],
         ].filter((img) => !img.complete)
       : [];
     late.forEach((img) => img.addEventListener("load", again));
@@ -513,7 +587,7 @@ export function Art({
       return;
     }
     el.width = story ? 1080 : 600 * res;
-    el.height = story ? 1920 : (env ? 360 : 330) * res;
+    el.height = story ? 1920 : (env ? 360 + (read ? OPEN_LIFT : 0) : 330) * res;
     const scale = el.width / 600;
     c.scale(scale, scale);
     if (box) {
@@ -531,9 +605,9 @@ export function Art({
           .slice(0, 7)
           .forEach((s, i) => label(s, 300, 725 + i * 35, 26, green));
       } else landscape(c, box);
-    } else if (card) letter(c, card, env, open);
+    } else if (card) letter(c, card, env, open, read);
     return wait;
-  }, [box, card, story, env, bare, front, open, res, ready]);
+  }, [box, card, story, env, bare, front, open, read, res, ready]);
   return (
     <canvas
       hidden={story}
@@ -544,10 +618,22 @@ export function Art({
     />
   );
 }
-export function download(id: string) {
-  const canvas = document.getElementById(id) as HTMLCanvasElement;
+// The downloaded card: its cover on top, the written page straight below.
+export function download(id: string, card: Letter) {
+  const page = document.getElementById(id) as HTMLCanvasElement;
+  const w = page.width;
+  const coverH = Math.round((w * 380) / 600);
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = coverH + page.height;
+  const c = out.getContext("2d")!;
+  c.save();
+  c.scale(w / 600, w / 600);
+  face(c, card.design.cover ?? 0, 380);
+  c.restore();
+  c.drawImage(page, 0, coverH);
   const a = document.createElement("a");
   a.download = id + ".png";
-  a.href = canvas.toDataURL();
+  a.href = out.toDataURL();
   a.click();
 }

@@ -15,20 +15,12 @@ import {
   ScrollText,
   Type,
   Check,
+  Ellipsis,
+  Flag,
 } from "lucide-react";
 import { mail, signedIn, type Home, type Card, type Letter } from "./api";
 import { Art, download, paperTextures, letterTextures } from "./art";
-import {
-  route,
-  key,
-  go,
-  Button,
-  Share,
-  Back,
-  HomeLink,
-  Title,
-  say,
-} from "./ui";
+import { route, key, go, Button, Share, Back, House, Title, say } from "./ui";
 import { t } from "./i18n";
 const steps = ["樣式", "書寫", "寄出"];
 const covers = ["聖誕樹", "小狗燈串", "星星貓", "薑餅人", "胡桃鉗", "泡湯雪人"];
@@ -36,6 +28,8 @@ const marks = ["日戳", "波浪", "節慶", "無"];
 const envelopes = ["一般", "牛皮", "直紋", "棉紙"];
 // Defaults come first in each picker; stored numbers stay the same.
 const papersFirst = [3, 1, 2, 0];
+// Writing paper starts on plain white, listed first; envelopes on cotton.
+const sheetsFirst = [0, 3, 1, 2];
 const marksFirst = [3, 0, 1, 2];
 const coversShown = [0, 1, 2, 4, 3, 5];
 // Options drawn as perforated stamps, like a stamp album.
@@ -92,7 +86,7 @@ const tools = {
   paper: {
     name: "信紙",
     items: envelopes,
-    order: papersFirst,
+    order: sheetsFirst,
   },
   font: { name: "字體", items: ["明體", "黑體", "等寬"], order: [0, 1, 2] },
   ink: {
@@ -216,7 +210,17 @@ function Card3D({ v }: { v: Letter }) {
 // pocket, the envelope falls away and the card opens to the whole letter.
 // Tap to skip; reduced motion just fades the letter in.
 // Bump run to play it again.
-function Unseal({ v, id, run = 0 }: { v: Letter; id?: string; run?: number }) {
+function Unseal({
+  v,
+  id,
+  run = 0,
+  menu,
+}: {
+  v: Letter;
+  id?: string;
+  run?: number;
+  menu?: ReactNode;
+}) {
   const stage = useRef<HTMLDivElement>(null);
   const envelope = v.design.envelope ?? 3;
   useLayoutEffect(() => {
@@ -419,6 +423,8 @@ function Unseal({ v, id, run = 0 }: { v: Letter; id?: string; run?: number }) {
           <div className="slip">
             <div className="card-inner">
               <Art card={v} id={id} />
+              {/* On the page, but outside its canvas: never in a download. */}
+              {menu}
             </div>
             <div className="card-cover">
               <div className="cover-rotor">
@@ -468,12 +474,15 @@ export function Editor({
       return null;
     }
   });
+  // A reply opens like any letter, with no "Dear" line; one to a friend's
+  // mailbox starts "Dear" and their name.
+  const dear = parent ? "" : to || "";
   const [v, set] = useState<Letter>(
     () =>
       kept?.letter ??
-      (draft ? { ...draft.v, addressed: to || "" } : null) ?? {
+      (draft ? { ...draft.v, addressed: dear } : null) ?? {
         signed: "",
-        addressed: to || "",
+        addressed: dear,
         body: "",
         title: "",
         design: {},
@@ -511,7 +520,7 @@ export function Editor({
   if (done)
     return (
       <div className="success">
-        <Title>{done.token ? t("卡片準備好了！") : t("信件已投遞")}</Title>
+        <Title>{done.token ? t("卡片準備好了！") : t("卡片已寄出")}</Title>
         {done.token ? (
           <>
             <p>{t("持有連結的人可以查看並收藏卡片")}</p>
@@ -520,28 +529,32 @@ export function Editor({
         ) : (
           <>
             <p>{t("已送到 {to} 的信箱。", { to: to! })}</p>
-            <a className="link" href="/desk">
-              {t("回到我的書桌")}
-            </a>
+            <Button kind="primary" click={() => go("/desk")}>
+              {t("回到主頁")}
+              <House />
+            </Button>
           </>
         )}
         <a className="link" href="/notify">
           {t("開啟回信通知")}
         </a>
-        {/* Back to the letter just sent, at the step it was sent from. */}
-        <a
-          className="back"
-          href={location.pathname}
-          onClick={(e) => {
-            e.preventDefault();
-            history.replaceState({ letter: v }, "");
-            finish(undefined);
-            goto(2);
-          }}
-        >
-          <ArrowLeft />
-          {t("返回")}
-        </a>
+        {/* Back to a private card just made, at the step it was made from.
+            A delivered letter is gone: going back would only send it twice. */}
+        {done.token && (
+          <a
+            className="back"
+            href={location.pathname}
+            onClick={(e) => {
+              e.preventDefault();
+              history.replaceState({ letter: v }, "");
+              finish(undefined);
+              goto(2);
+            }}
+          >
+            <ArrowLeft />
+            {t("返回")}
+          </a>
+        )}
       </div>
     );
   const d = v.design;
@@ -697,7 +710,7 @@ export function Editor({
                 }}
               >
                 <div className="page">
-                  {to && <p className="dear">Dear {to}</p>}
+                  {dear && <p className="dear">Dear {dear}</p>}
                   <textarea
                     aria-label={t("內容")}
                     maxLength={800}
@@ -747,6 +760,14 @@ export function Editor({
             click={async () => {
               const sent = await mail<{ token: string | null }>("send", {
                 ...v,
+                // Keep the defaults chosen today with the card, so a later
+                // change of default never repaints a card already sent.
+                design: {
+                  paper: usual("paper"),
+                  font: usual("font"),
+                  ink: usual("ink"),
+                  ...v.design,
+                },
                 slug,
                 parent,
               });
@@ -762,7 +783,7 @@ export function Editor({
               scrollTo(0, 0);
             }}
           >
-            {to ? t("確認投遞") : t("取得連結")}
+            {parent ? t("回信") : to ? t("寄出") : t("取得連結")}
             <Send />
           </Button>
           <div className="row">
@@ -774,6 +795,65 @@ export function Editor({
             </Button>
           </div>
         </>
+      )}
+    </div>
+  );
+}
+// A received card's other actions, in a ⋯ menu at its top right corner.
+function CardMenu({ id }: { id: string }) {
+  const [open, set] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) set(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && set(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const act = async (op: "report" | "block") => {
+    set(false);
+    const what = op === "report" ? t("檢舉") : t("封鎖");
+    if (!(await say(t("確定執行？"), { ok: what, cancel: true }))) return;
+    try {
+      await mail(op, { id });
+      await say(t("已完成"));
+    } catch (e) {
+      await say(t((e as Error).message));
+    }
+  };
+  return (
+    <div className="card-menu" ref={box} onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className="more"
+        aria-label={t("更多")}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => set(!open)}
+      >
+        <Ellipsis />
+      </button>
+      {open && (
+        <div className="more-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => act("report")}>
+            {t("檢舉")}
+            <Flag />
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="danger"
+            onClick={() => act("block")}
+          >
+            {t("封鎖")}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -808,16 +888,23 @@ export function Reader({
       </div>
     );
   return (
-    <div className="opened">
-      {out ? <Back to="/mail/out" text="寄出的信" bare /> : <HomeLink bare />}
-      <Unseal v={card} id="card" />
+    // A received card fits the screen like the send step: the page shrinks
+    // to the room above its buttons, and a long letter scrolls inside it.
+    // The logo leads home, so there is no house here.
+    <div className={"opened" + (out ? "" : " fit")}>
+      {out && <Back to="/mail/out" text="寄出的信" bare />}
+      <Unseal
+        v={card}
+        id="card"
+        menu={!out && !card.mine && <CardMenu id={card.id} />}
+      />
       {!out && !card.mine && (
         <Button kind="primary" click={() => go("/reply/" + card.id)}>
           {t("回信給 {name}", { name: card.signed })}
           <Reply />
         </Button>
       )}
-      <Button kind="ghost" click={() => download("card")}>
+      <Button kind="ghost" click={() => download("card", card)}>
         {t("下載卡片")}
         <Download />
       </Button>
@@ -849,27 +936,6 @@ export function Reader({
               {t("登入保存這張卡片")}
             </a>
           )}
-          {!card.mine &&
-            ["report", "block"].map((op) => (
-              <button
-                type="button"
-                className="link quiet"
-                key={op}
-                onClick={async () => {
-                  const what = op === "report" ? t("檢舉") : t("封鎖寄件人");
-                  if (!(await say(t("確定執行？"), { ok: what, cancel: true })))
-                    return;
-                  try {
-                    await mail(op, { id: card.id });
-                    await say(t("已完成"));
-                  } catch (e) {
-                    await say(t((e as Error).message));
-                  }
-                }}
-              >
-                {op === "report" ? t("檢舉") : t("封鎖寄件人")}
-              </button>
-            ))}
         </div>
       )}
     </div>

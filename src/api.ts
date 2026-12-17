@@ -14,6 +14,8 @@ export type Letter = {
   title: string;
   body: string;
   design: Design;
+  // Set on a reply: replies carry no "Dear" line.
+  parent?: string | null;
 };
 export type Card = Letter & {
   id: string;

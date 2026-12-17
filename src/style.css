@@ -632,6 +632,14 @@ em {
     0 1px 1px rgba(0, 0, 0, 0.25),
     0 14px 22px -8px rgba(0, 0, 0, 0.55);
 }
+/* A read card's open flap rises above the envelope: the shadow follows
+   the drawn shape, not the canvas box. */
+.letter.read canvas {
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25))
+    drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4));
+}
 .letter:hover,
 .letter:focus-visible {
   transform: translateY(-6px) scale(1.03);
@@ -659,9 +667,7 @@ em {
   height: 12px;
   border-radius: 50%;
   background: #e05a48;
-  box-shadow:
-    0 0 0 2px #2a1c14,
-    0 0 12px #e05a48;
+  box-shadow: 0 0 12px #e05a48;
 }
 .notice {
   display: flex;
@@ -978,7 +984,8 @@ em {
   margin-top: 114px;
 }
 .closed > button,
-.success .share {
+.success .share,
+.success > .action {
   width: 100%;
 }
 .float {
@@ -994,6 +1001,16 @@ em {
 }
 .opened {
   animation: open 0.8s var(--ease);
+}
+.opened.fit {
+  height: calc(
+    100svh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  min-height: 0;
+  gap: 12px;
+}
+.opened.fit .action {
+  min-height: 46px;
 }
 .links {
   display: flex;
@@ -1370,11 +1387,17 @@ header .actions {
 .pile .letter {
   position: absolute;
   left: 50%;
-  top: 50%;
+  /* A little below the middle of the free space. */
+  top: 56%;
   width: 66%;
   translate: calc(-50% + var(--x) * 1.4) calc(-50% + var(--y) * 1.1);
   rotate: var(--r);
   animation: drop 0.7s var(--ease) both;
+}
+/* An open envelope's flap stands above it: centre the envelope itself,
+   not the taller picture (its body sits 114 of 588 units below centre). */
+.pile .letter.read {
+  translate: calc(-50% + var(--x) * 1.4) calc(-50% - 19.4% + var(--y) * 1.1);
   transition:
     translate 0.35s var(--ease),
     rotate 0.35s var(--ease),
@@ -1477,7 +1500,7 @@ header .actions {
   border-radius: 50%;
 }
 .mail-list i.new {
-  background: #d4553f;
+  background: #e05a48;
 }
 .panel .segment {
   align-self: stretch;
@@ -1504,8 +1527,8 @@ html.locked body {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #d4553f;
-  box-shadow: 0 0 0 2px var(--paper);
+  /* The same red dot as on unread cards, with no ring. */
+  background: #e05a48;
 }
 /* Set while leaving through the menu or coming back to a kept page. */
 .instant :is(.scrim, .drawer-side) {
@@ -1584,7 +1607,7 @@ html.locked body {
   border-radius: 999px;
   color: #fff;
   opacity: 1;
-  background: #d4553f;
+  background: #e05a48;
 }
 .drawer-side em + .chev {
   margin-left: 0;
@@ -1992,9 +2015,10 @@ html.locked body {
     0 0 0 3px rgba(20, 20, 24, 0.45),
     0 0 0 5px rgba(255, 250, 242, 0.9);
 }
+/* Same dark veil as the bottom sheet and the writing tools, light text. */
 .write-mode .to-chip {
-  color: #f6c9c3;
-  background: rgba(242, 177, 171, 0.16);
+  color: rgba(255, 252, 246, 0.94);
+  background: rgba(20, 22, 30, 0.22);
 }
 .desk-mode .action:not(.google):disabled:not([aria-busy="true"]) {
   background: rgba(255, 250, 242, 0.08);
@@ -2094,6 +2118,79 @@ html.locked body {
   transform-origin: 0 0;
 }
 /* The inside page: the letter's words, no cover art. */
+/* The ⋯ menu on a received card's page, top right. */
+.card-inner {
+  position: relative;
+}
+.card-menu {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+}
+.card-menu .more {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: rgba(50, 36, 24, 0.55);
+  cursor: pointer;
+}
+.card-menu .more:hover,
+.card-menu .more[aria-expanded="true"] {
+  background: rgba(50, 36, 24, 0.08);
+  color: rgba(50, 36, 24, 0.8);
+}
+.card-menu .more svg {
+  width: 20px;
+  height: 20px;
+}
+.more-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 6px;
+  border-radius: 18px;
+  /* Frosted ivory, like the app's dialogs. */
+  background: rgba(251, 247, 239, 0.68);
+  box-shadow: 0 18px 40px -18px rgba(20, 12, 6, 0.45);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  animation: pop 0.3s var(--spring);
+}
+.more-menu button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  font: 500 14px var(--sans);
+  color: #1c2522;
+}
+.more-menu button:hover {
+  background: rgba(28, 37, 34, 0.06);
+}
+.more-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.more-menu svg {
+  width: 15px;
+  height: 15px;
+}
+.more-menu .danger {
+  color: #b42030;
+}
 .card-inner canvas {
   border-radius: 6px;
   box-shadow: 0 24px 44px -20px rgba(0, 0, 0, 0.5);
@@ -2102,6 +2199,8 @@ html.locked body {
 .card-cover {
   position: absolute;
   inset: 0 0 auto;
+  /* Gone once the card is open: taps reach the page under it. */
+  pointer-events: none;
   aspect-ratio: 600 / 380;
 }
 .cover-rotor {

@@ -33,8 +33,13 @@ export function setLang(next: Lang) {
   dispatchEvent(new Event("lang"));
 }
 
+// Server messages worded differently on screen.
+const said: Record<string, string> = { 無法投遞: "無法寄出" };
 export function t(zh: string, vars: Record<string, string | number> = {}) {
-  const text = lang === "zh" ? zh : (words[zh]?.[lang === "en" ? 0 : 1] ?? zh);
+  const text =
+    lang === "zh"
+      ? (said[zh] ?? zh)
+      : (words[zh]?.[lang === "en" ? 0 : 1] ?? zh);
   return text.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 }
 
@@ -63,7 +68,7 @@ const words: Record<string, [string, string]> = {
   // Account
   登入: ["Sign in", "ログイン"],
   "透過 Google 繼續": ["Continue with Google", "Google で続ける"],
-  "登入後就能在桌面收信，換裝置也找得回來。之前寫過、收過的卡片會一起帶進帳號。":
+  "登入後就能在主頁收卡片，換裝置也找得回來。之前寫過、收過的卡片會一起帶進帳號。":
     [
       "Sign in to get cards on your desk and keep them across devices. Cards you've written or received so far come along.",
       "ログインするとデスクでカードを受け取れて、端末を変えても戻ってこられます。これまでに書いた・届いたカードも引き継がれます。",
@@ -131,7 +136,9 @@ const words: Record<string, [string, string]> = {
 
   已完成: ["Done", "完了しました"],
   檢舉: ["Report", "通報"],
+  更多: ["More", "その他"],
   封鎖寄件人: ["Block sender", "差出人をブロック"],
+  封鎖: ["Block", "ブロック"],
 
   // Desk
   寫信: ["Write a card", "カードを書く"],
@@ -141,7 +148,7 @@ const words: Record<string, [string, string]> = {
     "to invite friends to write cards!",
     "して、友だちとカードを書こう！",
   ],
-  收回桌上: ["Stack them", "まとめる"],
+  收起來: ["Stack them", "まとめる"],
   "攤開全部 {n} 封": ["Spread all {n}", "全 {n} 通を広げる"],
   "朋友寫卡片給你時，會看到這個名字。": [
     "Friends see this name when they write to you.",
@@ -159,19 +166,33 @@ const words: Record<string, [string, string]> = {
   卡片預覽: ["Card preview", "カードのプレビュー"],
 
   // App
-  "找不到信件，請確認目前使用的信箱。": [
-    "Card not found. Check which mailbox you're using.",
-    "カードが見つかりません。使用中のメールボックスを確認してください。",
+  "找不到這張卡片，請確認目前登入的帳號。": [
+    "Card not found. Check which account you're signed in to.",
+    "カードが見つかりません。ログイン中のアカウントを確認してください。",
   ],
   "正在開啟信箱…": ["Opening your mailbox…", "メールボックスを開いています…"],
   無法開啟: ["Couldn't open", "開けませんでした"],
-  回到書桌: ["Back to desk", "デスクに戻る"],
+  回到主頁: ["Back to home", "ホームに戻る"],
+  "卡片準備好了！": ["Your card is ready!", "カードの準備ができました！"],
+  持有連結的人可以查看並收藏卡片: [
+    "Anyone with the link can open and keep this card",
+    "リンクを持っている人はカードを見て保存できます",
+  ],
+  卡片已寄出: ["Card sent", "カードを送りました"],
+  "已送到 {to} 的信箱。": [
+    "It's in {to}'s mailbox.",
+    "{to} のメールボックスに届きました。",
+  ],
+  開啟回信通知: ["Get notified of replies", "返信を通知する"],
+  寄出: ["Send", "送る"],
+  取得連結: ["Get link", "リンクを作成"],
   處理中: ["Working", "処理中"],
   請複製連結: ["Copy this link", "リンクをコピーしてください"],
   分享網址: ["Share URL", "共有 URL"],
   複製連結: ["Copy link", "リンクをコピー"],
   分享: ["Share", "シェア"],
   取消: ["Cancel", "キャンセル"],
+  回信: ["Reply", "返信"],
   知道了: ["OK", "OK"],
   完成: ["Done", "完了"],
 
@@ -182,7 +203,7 @@ const words: Record<string, [string, string]> = {
   ],
   未知操作: ["Unknown action", "不明な操作です"],
   樣式錯誤: ["Invalid design", "デザインが正しくありません"],
-  無法投遞: ["Couldn't deliver", "届けられませんでした"],
+  無法投遞: ["Couldn't send", "送れませんでした"],
   "請先驗證 Email": ["Verify your email first", "先にメールを確認してください"],
   請先登入: ["Please sign in first", "先にログインしてください"],
   請重新登入: ["Please sign in again", "もう一度ログインしてください"],
