@@ -355,12 +355,10 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   const line = 34 * S;
   c.font = 18 * S + "px " + family;
   const rows = wrap(c, l.body.split("\n").slice(0, 101).join("\n"), width);
-  const greet = l.addressed && !l.parent ? "Dear " + l.addressed : "";
-  const dear = greet ? 33 * S : 0; // 20px line plus its 4px margin
   const sign = 35 * S; // the signature field: text and its padding
   const height = Math.max(
     (600 * 7) / 5,
-    padTop + dear + rows.length * line + sign + padBottom,
+    padTop + rows.length * line + sign + padBottom,
   );
   const scale = Math.min(2, 4000 / height);
   c.canvas.width = Math.ceil(600 * scale);
@@ -381,13 +379,8 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   c.fillStyle = color;
   c.textBaseline = "middle";
   c.textAlign = "left";
-  if (greet) {
-    c.font = 20 * S + "px " + family;
-    c.fillText(greet, padSide, padTop + 14.5 * S, width);
-  }
-  c.font = 18 * S + "px " + family;
   rows.forEach((row, i) =>
-    c.fillText(row, padSide, padTop + dear + (i + 0.5) * line, width),
+    c.fillText(row, padSide, padTop + (i + 0.5) * line, width),
   );
   // Signed at the bottom right, as on the sheet, without the field's rule.
   c.textAlign = "right";

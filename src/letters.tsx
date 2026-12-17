@@ -509,15 +509,15 @@ export function Editor({
       return null;
     }
   });
-  // A reply opens like any letter, with no "Dear" line; one to a friend's
-  // mailbox starts "Dear" and their name.
-  const dear = parent ? "" : to || "";
+  // Every letter starts blank, with no "Dear" line; one to a friend's
+  // mailbox still records whom it is for, so the sent list can say so.
+  const addressee = parent ? "" : to || "";
   const [v, set] = useState<Letter>(
     () =>
       kept?.letter ??
-      (draft ? { ...draft.v, addressed: dear } : null) ?? {
+      (draft ? { ...draft.v, addressed: addressee } : null) ?? {
         signed: "",
-        addressed: dear,
+        addressed: addressee,
         body: "",
         title: "",
         design: {},
@@ -537,6 +537,16 @@ export function Editor({
   const [run, replay] = useState(0);
   const step = Math.floor(at);
   const [done, finish] = useState(kept?.done);
+  // Whether this device already gets notices: then the link to turn them
+  // on is left out once the card is done.
+  const [noticesOn, setNoticesOn] = useState(false);
+  useEffect(() => {
+    if (done)
+      pushState().then(
+        (state) => setNoticesOn(state === "on"),
+        () => {},
+      );
+  }, [done]);
   // A card just made (not a reply): on the way home, offer notices once.
   useEffect(() => {
     if (!done || parent) return;
@@ -576,10 +586,12 @@ export function Editor({
             </Button>
           </>
         )}
-        <a className="link notify-link" href="/notify">
-          {t("開啟回信通知")}
-          <Bell />
-        </a>
+        {!noticesOn && (
+          <a className="link notify-link" href="/notify">
+            {t("開啟回信通知")}
+            <Bell />
+          </a>
+        )}
         {/* Back to a private card just made, at the step it was made from.
             A delivered letter is gone: going back would only send it twice. */}
         {done.token && (
@@ -752,7 +764,6 @@ export function Editor({
                 }}
               >
                 <div className="page">
-                  {dear && <p className="dear">Dear {dear}</p>}
                   <textarea
                     aria-label={t("內容")}
                     maxLength={800}

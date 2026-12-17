@@ -990,13 +990,6 @@ em {
   flex-direction: column;
   padding: calc(30 * var(--u)) calc(26 * var(--u)) calc(22 * var(--u));
 }
-.sheet .dear {
-  font: inherit;
-  font-size: calc(20 * var(--u));
-  line-height: calc(29 * var(--u));
-  color: inherit;
-  margin-bottom: calc(4 * var(--u));
-}
 .sheet textarea {
   flex: 1 1 auto;
   min-height: 0;
