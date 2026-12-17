@@ -4,6 +4,12 @@
 
 ## 已完成
 
+- [x] 2026-12-18 主按鈕紅色改用原本滑鼠移入時的深紅 rgba(156,24,38,.92)（使用者要求）：淺色頁、深色頁主按鈕與對話框確定鈕一起改；移入時再深一階 rgba(132,18,32,.94)。規格同步。
+
+- [x] 2026-12-18 卡片完成頁：左下「返回」改為置中的「修改卡片」（筆圖示在前、14px、較淡，固定在螢幕最下方（距底 68px＋安全區）；只有私人卡片有，行為同原本返回到預覽步驟）。新增「開啟通知」提醒（使用者提議）：做完卡片（私人或寄給朋友，回信不算）按左上房子或「回到主頁」時，若這台裝置還沒開通知（且不是不支援或已封鎖），先跳 App 內對話框「要開啟通知嗎？…」，按鈕「之後再說」／「開啟通知」（前往 /notify，iPhone 有加入主畫面的步驟），可勾「不再提醒」（存 localStorage noticeOffer=off）；未勾則下次做完卡片再問。say() 新增 cancel 自訂文字與 check 勾選框（無外框的柔和方塊，勾選為莓紅）。實測：之後再說+不再提醒→回 /desk 並記住；開啟通知→/notify；回信後回主頁不跳；修改卡片回到預覽步驟。prettier、tsc、npm test 6 通過、瀏覽器流程通過。
+
+- [x] 2026-12-18 寄出後的「開啟回信通知」字體 14→19px，右側加鈴鐺圖示並往下移 20px；下方「返回」再往下移 40px（使用者要求）。截圖確認，瀏覽器流程通過。
+
 - [x] 2026-12-18 主畫面模式頂部讓位（使用者回報 iOS 狀態列下的系統深色模糊蓋到 Logo 與分享膠囊）：該模糊是 iOS 系統效果，網頁關不掉；改為新增 --safe-top（=safe-area-inset-top，主畫面模式再加 18px），所有原本用 safe-area-inset-top 的地方（頁面上緣、側邊欄、固定元件、各頁高度計算）一起改用，standalone 旗標併入每次渲染的 html class。模擬主畫面模式量測：主頁、寫卡、收到的卡、通知、讀卡頁頂列都由 14→32px，側邊欄 24→42px，全部 scrollHeight=844 不需捲動；Safari 內不變。測試全過，已推送。iPhone 實機待確認。
 
 - [x] 2026-12-18 加到主畫面（iOS 網頁 App）相容（使用者回報：製作卡片浮在中間、底部空一段、頂部黑色狀態列）：從主畫面開啟時以 JS 量 innerHeight 設 --screen，CSS 的 100svh 全改為 var(--screen, 100svh)（Safari 內維持 svh）；index.html 加 apple-mobile-web-app-status-bar-style=black-translucent 與 mobile-web-app-capable，畫面延伸到狀態列下（既有 safe-area 內距避開）。桌面模擬 navigator.standalone 確認 --screen=844px、按鈕貼底；測試全過、build 成功。iPhone 實機待確認。
@@ -305,6 +311,8 @@
 |Supabase Auth、RLS Advisor、Resend、Pages|未驗證。沒有指定雲端專案與密鑰，本機沒有 Docker，supabase db advisors --local 無法連線 54322|
 
 ## 下一步與已知限制
+
+- [ ] 卡片字體在 iPhone 看不出差別（使用者 2026-12-18 回報，暫緩）：調查結果——三種字體只指定系統字型（襯線 Songti TC／Noto Serif TC、無襯線 PingFang、等寬 SF Mono／Menlo），iOS 沒有內建中文襯線（宋體）與中文等寬字型，中文全部退回蘋方，只有英數會變；Mac 有宋體所以看得出差別。Logo 的 Parisienne 為自帶字型檔，線上 200、font/woff2，正常。修法候選：自帶依 unicode-range 切片的中文字型（如 Noto Serif TC、霞鶩文楷 TC），CSP 的 font-src 維持 self；卡片 canvas 繪製前需 document.fonts.load 等字型載入。
 
 - [ ] 收件人讀信頁（/c、/read）拆信後的操作與按鈕設計：使用者之後再決定（2026-12-17）。開啟動畫已確定與寄件人預覽相同（已套用同一個 Unseal），目前暫留回信、下載卡片、保存我的信箱、檢舉、封鎖，讀信頁不提供「再看一次」。
 

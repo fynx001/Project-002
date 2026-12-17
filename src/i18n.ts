@@ -258,6 +258,13 @@ const words: Record<string, [string, string]> = {
     "{to} のメールボックスに届きました。",
   ],
   開啟回信通知: ["Get notified of replies", "返信を通知する"],
+  修改卡片: ["Edit card", "カードを編集"],
+  "要開啟通知嗎？朋友回信或寄卡片給你時，會在這台裝置跳出通知。": [
+    "Turn on notifications? You'll be notified on this device when a friend replies or sends you a card.",
+    "通知をオンにしますか？友だちから返信やカードが届くと、この端末に通知が届きます。",
+  ],
+  之後再說: ["Not now", "あとで"],
+  不再提醒: ["Don't ask again", "今後表示しない"],
   寄出: ["Send", "送る"],
   取得連結: ["Get link", "リンクを作成"],
   處理中: ["Working", "処理中"],

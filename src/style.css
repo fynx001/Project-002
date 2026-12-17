@@ -347,6 +347,77 @@ textarea:focus-visible {
 .desk-mode .link {
   color: var(--snow);
 }
+/* After sending: the way to hear about replies, a size up, bell on the right. */
+.notify-link {
+  margin-top: 20px;
+  font-size: 19px;
+  gap: 8px;
+}
+.notify-link svg {
+  width: 21px;
+  height: 21px;
+}
+/* Editing the card just made: quieter and smaller, at the foot of the
+   screen, well away from sharing. */
+.edit-link {
+  position: fixed;
+  left: 50%;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 6px;
+  opacity: 0.7;
+}
+.edit-link svg {
+  width: 16px;
+  height: 16px;
+}
+/* "Don't ask again" in the app's dialog: a soft filled box, berry when
+   ticked, no outline. */
+.ask .ask-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font: 400 14px/1.4 var(--sans);
+  letter-spacing: 0;
+  color: #525956;
+  cursor: pointer;
+}
+.ask .ask-check input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: rgba(28, 37, 34, 0.12);
+  cursor: pointer;
+}
+.ask .ask-check input:checked {
+  background: var(--berry);
+}
+.ask .ask-check input:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid var(--snow);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.ask .ask-check input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(165, 43, 64, 0.25);
+}
 .link.quiet {
   color: var(--action-text);
   font-weight: 500;
@@ -2452,7 +2523,7 @@ html.locked body {
     box-shadow: 0 10px 24px -16px rgba(60, 40, 10, 0.35);
   }
   :is(.action.primary, .primary) {
-    background: rgba(180, 32, 48, 0.86);
+    background: rgba(156, 24, 38, 0.92);
     box-shadow: 0 12px 28px -14px rgba(120, 20, 40, 0.55);
   }
   .panel {
@@ -2469,7 +2540,7 @@ html.locked body {
     box-shadow: 0 10px 26px -16px rgba(0, 0, 0, 0.45);
   }
   .desk-mode :is(.action.primary, .primary) {
-    background: rgba(180, 32, 48, 0.86);
+    background: rgba(156, 24, 38, 0.92);
   }
   .desk-mode .panel,
   .desk-mode .notice {
@@ -2495,7 +2566,7 @@ html.locked body {
     backdrop-filter: var(--frost);
   }
   .ask .ask-ok {
-    background: rgba(180, 32, 48, 0.86);
+    background: rgba(156, 24, 38, 0.92);
     box-shadow: 0 12px 28px -14px rgba(120, 20, 40, 0.55);
   }
   .ask .ask-cancel,
@@ -2521,7 +2592,7 @@ html.locked body {
       background: rgba(24, 32, 30, 0.4);
     }
     :is(.action.primary, .primary):enabled:hover {
-      background: rgba(156, 24, 38, 0.92);
+      background: rgba(132, 18, 32, 0.94);
     }
   }
 }

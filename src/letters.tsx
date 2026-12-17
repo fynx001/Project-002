@@ -17,10 +17,25 @@ import {
   Check,
   Ellipsis,
   Flag,
+  Bell,
+  PenLine,
 } from "lucide-react";
 import { mail, signedIn, type Home, type Card, type Letter } from "./api";
 import { Art, download, paperTextures, letterTextures } from "./art";
-import { route, key, go, Button, Share, Back, House, Title, say } from "./ui";
+import {
+  route,
+  key,
+  go,
+  goHome,
+  onHome,
+  Button,
+  Share,
+  Back,
+  House,
+  Title,
+  say,
+} from "./ui";
+import { pushState } from "./push";
 import { t } from "./i18n";
 const steps = ["樣式", "書寫", "寄出"];
 const covers = ["聖誕樹", "小狗燈串", "星星貓", "薑餅人", "胡桃鉗", "泡湯雪人"];
@@ -441,6 +456,26 @@ function Unseal({
     </>
   );
 }
+// After a card is made, the way home first asks whether to turn notices on,
+// unless they already are, can't be, were blocked, or "don't ask again" was
+// ticked. Yes leads to the notices page, which also guides iPhone setup.
+async function offerNotices() {
+  if (localStorage.getItem("noticeOffer") === "off") return;
+  const state = await pushState().catch(() => "unsupported");
+  if (["on", "unsupported", "denied"].includes(state)) return;
+  let never = false;
+  const yes = await say(
+    t("要開啟通知嗎？朋友回信或寄卡片給你時，會在這台裝置跳出通知。"),
+    {
+      ok: t("開啟通知"),
+      cancel: t("之後再說"),
+      check: t("不再提醒"),
+      checked: (on) => (never = on),
+    },
+  );
+  if (never) localStorage.setItem("noticeOffer", "off");
+  return yes ? "/notify" : undefined;
+}
 export function Editor({
   home,
   to,
@@ -502,6 +537,12 @@ export function Editor({
   const [run, replay] = useState(0);
   const step = Math.floor(at);
   const [done, finish] = useState(kept?.done);
+  // A card just made (not a reply): on the way home, offer notices once.
+  useEffect(() => {
+    if (!done || parent) return;
+    onHome(offerNotices);
+    return () => onHome(null);
+  }, [done, parent]);
   useEffect(() => {
     if (done) return;
     const begun =
@@ -529,20 +570,21 @@ export function Editor({
         ) : (
           <>
             <p>{t("已送到 {to} 的信箱。", { to: to! })}</p>
-            <Button kind="primary" click={() => go("/desk")}>
+            <Button kind="primary" click={goHome}>
               {t("回到主頁")}
               <House />
             </Button>
           </>
         )}
-        <a className="link" href="/notify">
+        <a className="link notify-link" href="/notify">
           {t("開啟回信通知")}
+          <Bell />
         </a>
         {/* Back to a private card just made, at the step it was made from.
             A delivered letter is gone: going back would only send it twice. */}
         {done.token && (
           <a
-            className="back"
+            className="link edit-link"
             href={location.pathname}
             onClick={(e) => {
               e.preventDefault();
@@ -551,8 +593,8 @@ export function Editor({
               goto(2);
             }}
           >
-            <ArrowLeft />
-            {t("返回")}
+            <PenLine />
+            {t("修改卡片")}
           </a>
         )}
       </div>

@@ -211,6 +211,17 @@ export function House() {
     </svg>
   );
 }
+// A page may ask one thing before the way home is taken (the editor offers
+// notices after a first card). It answers where to go instead, if anywhere.
+let beforeHome: (() => Promise<string | void>) | null = null;
+export const onHome = (ask: typeof beforeHome) => {
+  beforeHome = ask;
+};
+export async function goHome() {
+  const ask = beforeHome;
+  beforeHome = null;
+  go((ask && (await ask())) || "/desk");
+}
 // Straight to the desk, whatever came before: a house, not an arrow, so it
 // is never mistaken for a step back.
 export function HomeLink({ text = "回到主頁", bare = false }) {
@@ -219,6 +230,11 @@ export function HomeLink({ text = "回到主頁", bare = false }) {
       className={"back" + (bare ? " bare" : "")}
       href="/desk"
       aria-label={bare ? t(text) : undefined}
+      onClick={(e) => {
+        if (!beforeHome) return;
+        e.preventDefault();
+        goHome();
+      }}
     >
       <House />
       {!bare && t(text)}
@@ -242,11 +258,16 @@ export function Title({
 
 // The app's own stand-in for alert() and confirm(): a short message in the
 // same dialog as ask(). With cancel, resolves true only for the OK button;
-// field shows a read-only line to copy, such as a link.
-export function say(
-  message: string,
-  o: { ok?: string; cancel?: boolean; field?: string } = {},
-): Promise<boolean> {
+// field shows a read-only line to copy, such as a link. cancel may name its
+// button; check adds a box (such as "don't ask again") reported to checked.
+type SayOptions = {
+  ok?: string;
+  cancel?: boolean | string;
+  field?: string;
+  check?: string;
+  checked?: (on: boolean) => void;
+};
+export function say(message: string, o: SayOptions = {}): Promise<boolean> {
   return new Promise((done) => {
     const host = document.createElement("div");
     document.body.append(host);
@@ -264,12 +285,11 @@ function Say({
   ok = t("知道了"),
   cancel,
   field,
+  check,
+  checked,
   end,
-}: {
+}: SayOptions & {
   message: string;
-  ok?: string;
-  cancel?: boolean;
-  field?: string;
   end: (yes: boolean) => void;
 }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -302,6 +322,15 @@ function Say({
             onFocus={(e) => e.target.select()}
           />
         )}
+        {check && (
+          <label className="ask-check">
+            <input
+              type="checkbox"
+              onChange={(e) => checked?.(e.target.checked)}
+            />
+            {check}
+          </label>
+        )}
         <div className="row">
           {cancel && (
             <button
@@ -309,7 +338,7 @@ function Say({
               className="ask-cancel"
               onClick={() => end(false)}
             >
-              {t("取消")}
+              {typeof cancel === "string" ? cancel : t("取消")}
             </button>
           )}
           <button type="submit" className="ask-ok" autoFocus>
