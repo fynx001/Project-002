@@ -115,13 +115,13 @@ export function Envelopes({ list }: { list: Card[] }) {
 // off and a little turned, with no pattern to it; the top ones cover most
 // of those below.
 const scatter = [
-  [0, 0, -3],
-  [6, -10, 4],
-  [-5, -7, 8],
-  [12, 5, -2],
-  [8, 13, 6],
-  [-11, 9, -8],
-  [3, -17, 11],
+  [0, 0, -2],
+  [7, -5, 3],
+  [-5, -6, 2],
+  [9, 6, -4],
+  [-4, 9, 2.5],
+  [-8, 3, 3],
+  [5, -9, 1.5],
 ];
 const tilt = (i: number) => (((i * 47) % 9) - 4) * 0.9;
 // Asks for the name friends will write to, then opens the mailbox to them.
