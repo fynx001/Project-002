@@ -5,6 +5,7 @@
 ## 已完成
 
 - [x] 2026-12-17 歡迎輸入框文案（使用者決定）：說明只留「朋友寫卡片給你時，會看到這個名字。」，輸入框內提示「名字（暱稱）」；「開始」不變。
+- [x] 2026-12-17 Google 按鈕改為 Google 官方樣式（使用者要求）：白底、灰色外框 #747775、左側四色 G 標誌、文字 #1f1f1f；訪客連結為「透過 Google 繼續」，找回信箱為「使用 Google 帳戶登入」。預覽截圖確認，點擊仍導向 accounts.google.com。另：使用者看到的舊設定頁是部署前就開著的分頁（站內換頁不重新載入），重新整理即為新版。
 - [x] 2026-12-17 Google 登入：使用者已建立 Google OAuth 用戶端（JS 來源為正式網址，重新導向 URI 為 Supabase /auth/v1/callback）、在 Supabase 開啟 Google provider 與 Allow manual linking。設定頁（account.tsx）訪客主按鈕「用 Google 連結」＝ linkIdentity（回 /settings，保留信箱）；新增「已經有帳號？」區塊：「用 Google 登入」＝ signInWithOAuth（回 /desk，先 confirm 切換身分）與原 Email 恢復。從 Google 回來帶 error_code 時在頁面顯示中文說明（identity_already_exists → 請改用「用 Google 登入」），並清掉網址參數。驗證：以雲端設定 build + vite preview，錯誤訊息正確、網址已清除；按「用 Google 連結」導向 accounts.google.com，client_id 與 redirect_uri 正確（未實際完成登入）。tsc、prettier、npm test（2 pass）、node tests/browser.mjs 通過。待使用者在正式網站用真實 Google 帳號測：連結後重新整理仍為已綁定、在無痕視窗用 Google 登入找回同一信箱。Google 登入頁顯示「繼續使用 hmktktkakciassfigicv.supabase.co」，要顯示自己的網域需 Supabase 自訂網域（付費）。
 - [ ] Supabase 建議為匿名登入加 CAPTCHA（防大量建立訪客灌爆資料庫與 MAU），上線推廣前處理。
 - [x] 2026-12-17 署名不自動帶入（使用者決定：每個朋友可能用不同綽號）：Editor 的署名初始為空白，移除名字晚到時自動補上的邏輯；第一張卡片署名仍會在信箱沒有名字時存為名字。

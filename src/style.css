@@ -2164,3 +2164,22 @@ html.locked body {
   font-size: 14px;
   color: var(--oxblood);
 }
+
+/* Google's sign-in button, as its branding asks: white, grey outline, the
+   four-colour G on the left of a plain label. */
+.action.google {
+  gap: 10px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  font: 500 15px var(--sans);
+  letter-spacing: 0;
+}
+.action.google:hover {
+  background: #f8f9fa;
+}
+.g-mark {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
