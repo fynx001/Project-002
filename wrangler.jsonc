@@ -1,0 +1,11 @@
+// Cloudflare Workers: serve the built site from dist. Any path that is not a
+// file (such as /desk, /u/…, /c/…) gets index.html, so the app opens on a
+// direct visit or a reload. public/_headers is copied into dist and applied.
+{
+  "name": "project-002",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+}

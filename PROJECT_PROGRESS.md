@@ -5,6 +5,9 @@
 ## 已完成
 
 - [x] 2026-12-17 歡迎輸入框文案（使用者決定）：說明只留「朋友寫卡片給你時，會看到這個名字。」，輸入框內提示「名字（暱稱）」；「開始」不變。
+- [x] 2026-12-17 部署改用 Cloudflare Workers（使用者帳號找不到 Pages 入口）：新增 wrangler.jsonc（name project-002、assets 目錄 ./dist、not_found_handling single-page-application，讓 /desk、/u/…、/c/… 直接開啟或重新整理都回 index.html；public/_headers 一併生效）。本機 npm run build 後 npx wrangler@4 deploy --dry-run 讀到 dist 22 個檔案、無錯誤。建置變數 NODE_VERSION、VITE_SUPABASE_URL、VITE_SUPABASE_PUBLISHABLE_KEY 需在 Cloudflare 的 Build variables 設定。本機 .env.local 已填入 Supabase 專案（git 忽略）。
+- [ ] Supabase 訪客登入（Allow anonymous sign-ins）尚未開啟：2026-12-17 以 publishable key 測試回應「Anonymous sign-ins are disabled」。開啟後需再測 mail home 與第二份 migration。
+- [x] 2026-12-17 程式碼推上 GitHub（使用者建立的私人 repo fynx001/Project-002）：分支 master 改名 main，第一次 commit f12140d（119 個檔案，上傳前掃描無金鑰與個人 email；根目錄 pp-*.png 驗證截圖未納入，仍在本機）。本機登入帳號無該 repo 權限，改用只限此 repo 的 SSH deploy key（~/.ssh/merryme_deploy，repo 內 core.sshCommand 指定，未改 ~/.ssh/config）。git ls-remote 確認遠端 main 為 f12140d。
 - [x] 2026-12-17 歡迎框說明句改小、改淡（使用者要求）：.ask p.lead 由 17px 粗 500 深色改為 15px 一般字重、灰色 #525956（與其他對話框說明同色）。截圖確認；prettier、build、node tests/browser.mjs 通過。
 - [x] 2026-12-17 介面字體統一為無襯線（使用者要求「整個系統都用這個，除了寫信的部分」）：style.css 13 處 var(--serif) 改 var(--sans)（h1、h2、主按鈕、.loading、.hint、.note、書桌信封標籤、進度數字、分享膠囊、側邊欄名字、對話框標題／說明／按鈕），按鈕字距 0.14em 改 0.08em；Logo（Parisienne + 襯線斜體 Me）保留。寫信內容不變：信紙字體由信件字體選項（letters.tsx fonts）決定，卡片圖讀 --serif／--sans 變數本身未改。截圖確認歡迎框、書桌、側邊欄、設定、寫信樣式與書寫頁；tsc、prettier、build、npm test（2 pass）、node tests/browser.mjs 通過。
 - [x] 2026-12-17 歡迎輸入框拿掉標題「歡迎來到 MerryMe」（使用者決定）：ask() 的 title 改為可省略，省略時說明句以 .lead（17px 襯線、深色）作為第一行，對話框無障礙名稱改用說明句。截圖確認；tsc、prettier、build、npm test（2 pass）、node tests/browser.mjs 通過。
