@@ -601,7 +601,7 @@ export function Art({
         landscape(c, box);
         c.restore();
         c.font = "26px serif";
-        wrap(c, box.note || t("寫一封信給我吧"), 490)
+        wrap(c, box.note || t("寫一張卡片給我吧"), 490)
           .slice(0, 7)
           .forEach((s, i) => label(s, 300, 725 + i * 35, 26, green));
       } else landscape(c, box);

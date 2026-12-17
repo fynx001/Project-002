@@ -870,7 +870,7 @@ export function Reader({
   if (!opened)
     return (
       <div className="closed">
-        <Title>{t("有一封給你的信")}</Title>
+        <Title>{t("有一張給你的卡片")}</Title>
         <div className="float">
           <Art card={card} env />
         </div>
@@ -882,7 +882,7 @@ export function Reader({
             set(true);
           }}
         >
-          {t("拆信")}
+          {t("拆開")}
           <MailOpen />
         </Button>
       </div>
@@ -892,7 +892,7 @@ export function Reader({
     // to the room above its buttons, and a long letter scrolls inside it.
     // The logo leads home, so there is no house here.
     <div className={"opened" + (out ? "" : " fit")}>
-      {out && <Back to="/mail/out" text="寄出的信" bare />}
+      {out && <Back to="/mail/out" text="送出的卡" bare />}
       <Unseal
         v={card}
         id="card"

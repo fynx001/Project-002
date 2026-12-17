@@ -7,7 +7,6 @@ import { t, lang } from "./i18n";
 // The desk: letters received, dropped in a loose pile.
 export function Mailroom({ home }: { home: Home }) {
   const { inbox } = home;
-  const [all, expand] = useState(false);
   // Unopened cards lie on top; ones already read go underneath.
   const list = [
     ...inbox.filter((c) => !c.opened),
@@ -19,7 +18,7 @@ export function Mailroom({ home }: { home: Home }) {
   const write = (
     <div className="write-bar">
       <button type="button" className="primary" onClick={() => go("/write")}>
-        {t("寫信")}
+        {t("製作卡片")}
         <PenLine />
       </button>
     </div>
@@ -41,27 +40,17 @@ export function Mailroom({ home }: { home: Home }) {
             {t("邀請朋友一起寫卡片吧！")}
           </small>
         </div>
-      ) : all ? (
-        <div className="spread">
-          {list.map((c, i) => (
-            <a
-              className={"letter" + (c.opened ? " read" : " unread")}
-              key={c.id}
-              href={"/read/" + c.id}
-              style={{ rotate: tilt(i) + "deg" }}
-            >
-              <Art card={c} env read={c.opened} res={1} />
-              <span>
-                {label(c)}
-                <small>{date(c.sent)}</small>
-              </span>
-            </a>
-          ))}
-        </div>
       ) : (
         <div className="pile">
           {list.slice(0, scatter.length).map((c, i) => {
-            const [x, y, r] = scatter[i];
+            const [x, y, tilt] = scatter[i];
+            // Each flap's point leans a little out toward the side its card
+            // sits on: a closed flap points down, an open one up, so they
+            // turn opposite ways.
+            const r =
+              x === 0
+                ? tilt
+                : Math.abs(tilt) * (x < 0 ? 1 : -1) * (c.opened ? -1 : 1);
             return (
               <a
                 className={"letter" + (c.opened ? " read" : " unread")}
@@ -89,13 +78,36 @@ export function Mailroom({ home }: { home: Home }) {
       )}
       {list.length > scatter.length && (
         <div className="desk-foot">
-          <button type="button" className="link" onClick={() => expand(!all)}>
-            {all ? t("收起來") : t("攤開全部 {n} 封", { n: list.length })}
-          </button>
+          {/* Every card, laid out in order, is the menu's "received" page. */}
+          <a className="link" href="/mail/in">
+            {t("攤開全部")}
+          </a>
         </div>
       )}
       {write}
     </section>
+  );
+}
+// Every received card laid out two to a row, newest first: sealed ones
+// still closed with their red dot, read ones open.
+export function Envelopes({ list }: { list: Card[] }) {
+  return (
+    <div className="spread">
+      {list.map((c, i) => (
+        <a
+          className={"letter" + (c.opened ? " read" : " unread")}
+          key={c.id}
+          href={"/read/" + c.id}
+          style={{ rotate: tilt(i) + "deg" }}
+        >
+          <Art card={c} env read={c.opened} res={1} />
+          <span>
+            {c.signed}
+            <small>{date(c.sent)}</small>
+          </span>
+        </a>
+      ))}
+    </div>
   );
 }
 // Where each letter lands on the desk: x, y offsets (% of card) and tilt.
@@ -104,12 +116,12 @@ export function Mailroom({ home }: { home: Home }) {
 // of those below.
 const scatter = [
   [0, 0, -3],
-  [5, -8, 4],
-  [-4, -5, 8],
-  [10, 4, -2],
-  [7, 10, 6],
-  [-9, 7, -8],
-  [2, -13, 11],
+  [6, -10, 4],
+  [-5, -7, 8],
+  [12, 5, -2],
+  [8, 13, 6],
+  [-11, 9, -8],
+  [3, -17, 11],
 ];
 const tilt = (i: number) => (((i * 47) % 9) - 4) * 0.9;
 // Asks for the name friends will write to, then opens the mailbox to them.

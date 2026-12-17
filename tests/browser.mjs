@@ -46,7 +46,7 @@ try {
   assert.match(a.url(), /\/desk$/);
   console.log(await a.locator("body").innerText());
   await a.screenshot({ path: "/private/tmp/merry-home.png" });
-  await a.getByRole("button", { name: "寫信", exact: true }).click();
+  await a.getByRole("button", { name: "製作卡片", exact: true }).click();
   async function send(p, name, button = "寄出") {
     await p.getByRole("radio", { name: "胡桃鉗" }).click();
     await click(p, "下一步");
@@ -62,7 +62,7 @@ try {
   }
   await send(a, "A", "取得連結");
   await b.goto(await a.getByLabel("分享網址").inputValue());
-  await click(b, "拆信");
+  await click(b, "拆開");
   const file = b.waitForEvent("download");
   await click(b, "下載卡片");
   assert.equal((await file).suggestedFilename(), "card.png");
@@ -103,17 +103,24 @@ try {
   await b.getByRole("button", { name: "選單", exact: true }).click();
   assert.equal(await b.locator(".who h2").innerText(), "B");
   assert.match(await b.locator(".drawer-top").innerText(), /bob\d+@merryme/);
-  await b.getByRole("link", { name: "寄出的信" }).click();
+  await b.getByRole("link", { name: "送出的卡" }).click();
   assert.equal(await b.locator(".mail-list a").count(), 2);
   await a.goto(base);
   await a.waitForFunction(
     () => document.querySelectorAll(".pile .letter").length === 2,
   );
   await a.screenshot({ path: "/private/tmp/merry-home2.png" });
+  // The menu's received page lays the same cards out as envelopes.
+  await a.getByRole("button", { name: "選單", exact: true }).click();
+  await a.getByRole("link", { name: "收到的卡" }).click();
+  await a.waitForFunction(
+    () => document.querySelectorAll(".spread .letter").length === 2,
+  );
+  await a.goto(base);
   await a.getByText("分享連結").click();
   await a.getByText("已複製").waitFor();
   await a.getByRole("button", { name: "選單", exact: true }).click();
-  await a.getByRole("link", { name: "寄出的信" }).click();
+  await a.getByRole("link", { name: "送出的卡" }).click();
   await a.locator(".mail-list a").first().click();
   await a.getByText("撤銷連結").waitFor();
   console.log("Browser flows passed");

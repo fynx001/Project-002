@@ -1,7 +1,7 @@
 // MerryMe's service worker: shows a notice when a push arrives (pushes carry
 // no data) and opens the desk when it is tapped. It caches nothing.
 const texts = {
-  zh: "你收到一封新的信",
+  zh: "你收到一張新的卡片",
   en: "You have a new card",
   ja: "新しいカードが届きました",
 };

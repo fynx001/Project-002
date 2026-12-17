@@ -610,6 +610,8 @@ em {
   grid-template-columns: 1fr 1fr;
   gap: 26px 16px;
   padding: 14px 4px 8px;
+  /* Open envelopes stand taller (the flap): line rows up on their base. */
+  align-items: end;
 }
 .letter {
   flex-direction: column;
@@ -1371,6 +1373,53 @@ header .actions {
   width: 16px;
   height: 16px;
 }
+/* The share pill is flat gold (the app's candlelight gold); now and then a glint
+   of light runs across it, as on metal. No gradient, edge or shadow. */
+html.desk-mode .link-pill,
+html.desk-mode .link-pill:enabled:hover {
+  /* Candlelight gold, a little see-through; soft brown lettering. */
+  background: rgba(240, 207, 138, 0.82);
+  color: #6b4e2a;
+  box-shadow: none;
+}
+.link-pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.link-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 36%,
+    rgba(255, 250, 225, 0.3) 44%,
+    rgba(255, 255, 245, 0.85) 50%,
+    rgba(255, 250, 225, 0.3) 56%,
+    transparent 64%
+  );
+  background-size: 250% 100%;
+  mix-blend-mode: soft-light;
+  animation: gleam 6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes gleam {
+  0% {
+    background-position: 130% 0;
+  }
+  35%,
+  100% {
+    background-position: -30% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-pill::after {
+    animation: none;
+    opacity: 0;
+  }
+}
 /* Letters dropped on the desk in a loose pile. */
 .desk {
   min-height: calc(
@@ -1671,6 +1720,27 @@ html.locked body {
 }
 .desk > .empty .inline-link {
   font-weight: 600;
+  /* The same glint as the share pill, running through the gold letters. */
+  color: transparent;
+  background: linear-gradient(
+    105deg,
+    var(--gold) 32%,
+    #fffdf6 46%,
+    #fffdf6 54%,
+    var(--gold) 68%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  /* A text shadow would paint over the clipped light; shade the shape. */
+  text-shadow: none;
+  filter: drop-shadow(0 1px 2px rgba(20, 30, 28, 0.3));
+  animation: gleam 6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk > .empty .inline-link {
+    animation: none;
+  }
 }
 .desk-mode .drawer-side {
   --oxblood: #ffa6aa;
@@ -2539,6 +2609,34 @@ input:focus-visible {
   color: var(--gold);
 }
 /* Steps for adding MerryMe to the Home Screen. */
+/* Notification guide: one device's steps open, the others folded. */
+.guide h3 {
+  margin: 16px 0 8px;
+  font: 600 15px var(--sans);
+}
+.guide > p {
+  margin-bottom: 4px;
+}
+.guide small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.55;
+  opacity: 0.75;
+}
+.guide details {
+  margin-top: 16px;
+}
+.guide summary {
+  cursor: pointer;
+  font: 600 14px var(--sans);
+  opacity: 0.85;
+}
+.guide details h3 {
+  display: none;
+}
+.guide details .how {
+  margin-top: 10px;
+}
 .how {
   margin: 0;
   padding-left: 1.3em;

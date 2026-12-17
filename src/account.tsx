@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { type Box, type Home } from "./api";
 import { Button, Title, date, say } from "./ui";
-import { rename } from "./mailbox";
+import { rename, Envelopes } from "./mailbox";
 import { google, GoogleMark, returned, signOut, openOutside } from "./google";
 import { t, lang, langs, setLang, type Lang } from "./i18n";
 import {
@@ -30,23 +30,23 @@ export function Letters({ home, out }: { home: Home; out: boolean }) {
   const list = out ? home.sent : home.inbox;
   return (
     <>
-      <Title>{out ? t("寄出的信") : t("收到的信")}</Title>
+      <Title>{out ? t("送出的卡") : t("收到的卡")}</Title>
       {list.length === 0 ? (
         <small className="none">
-          {out ? t("還沒有寄出的信") : t("還沒有收到的信")}
+          {out ? t("還沒有送出的卡") : t("還沒有收到的卡")}
         </small>
+      ) : !out ? (
+        <Envelopes list={list} />
       ) : (
         <ul className="mail-list panel">
           {list.map((c) => (
             <li key={c.id}>
-              <a href={(out ? "/sent/" : "/read/") + c.id}>
-                <i className={out || c.opened ? "" : "new"} />
+              <a href={"/sent/" + c.id}>
+                <i />
                 <span>
-                  {out
-                    ? c.addressed
-                      ? t("給 {name}", { name: c.addressed })
-                      : t("私人卡片")
-                    : t("{name} 的來信", { name: c.signed })}
+                  {c.addressed
+                    ? t("給 {name}", { name: c.addressed })
+                    : t("私人卡片")}
                 </span>
                 <small>{date(c.sent)}</small>
                 <ChevronRight />
@@ -116,34 +116,35 @@ export function Notify() {
   useEffect(() => {
     pushState().then(setPush, () => setPush("unsupported"));
   }, []);
+  // Apple devices come first for everyone: most friends open MerryMe on
+  // an iPhone. Android and computers fold away below.
+  const others: Device[] = ["android", "computer"];
   return (
     <>
       <Title>{t("開啟通知")}</Title>
       <section className="panel">
-        <h2>{t("推播通知")}</h2>
+        <h2>{t("這台裝置")}</h2>
         {push === "install" ? (
-          <>
-            <p>{t("在 iPhone 上，先把 MerryMe 加到主畫面：")}</p>
-            <ol className="how">
-              <li>{t("用 Safari 開啟這個網站")}</li>
-              <li>
-                {t("點下方的分享按鈕")}
-                <Share aria-hidden />
-              </li>
-              <li>
-                {t("選「加入主畫面」")}
-                <SquarePlus aria-hidden />
-              </li>
-              <li>{t("從主畫面打開 MerryMe，再回到這裡開啟")}</li>
-            </ol>
-          </>
+          <p>
+            {t(
+              "iPhone、iPad 要先把 MerryMe 加到主畫面，從主畫面打開後才能開啟通知。請照下面的步驟做。",
+            )}
+          </p>
         ) : push === "unsupported" ? (
-          <p>{t("這個瀏覽器不支援推播通知。")}</p>
+          <p>
+            {t(
+              "這個瀏覽器收不到通知（例如 Instagram、LINE 裡的瀏覽器）。請照下面的步驟，換到手機的瀏覽器開啟。",
+            )}
+          </p>
         ) : push === "denied" ? (
-          <p>{t("通知權限已被關閉，請到系統設定允許 MerryMe 發送通知。")}</p>
+          <p>
+            {t(
+              "這台裝置已封鎖 MerryMe 的通知。請照下方「收不到通知？」重新允許。",
+            )}
+          </p>
         ) : push === "on" ? (
           <>
-            <p>{t("這台裝置已開啟推播通知。")}</p>
+            <p>{t("已開啟。收到新的卡片時，這台裝置會跳出通知。")}</p>
             <Button
               click={async () => {
                 await disablePush();
@@ -155,7 +156,7 @@ export function Notify() {
           </>
         ) : push === "off" ? (
           <>
-            <p>{t("有新的信或回信時，在這台裝置跳出通知。")}</p>
+            <p>{t("收到新的卡片時，在這台裝置跳出通知。")}</p>
             <Button
               kind="primary"
               click={async () => {
@@ -168,6 +169,124 @@ export function Notify() {
           </>
         ) : null}
       </section>
+      <section className="panel guide">
+        <h2>{t("怎麼收到通知")}</h2>
+        <p>
+          {t(
+            "通知會送到你開啟過的每一台裝置，每台都要各自開啟一次，而且要用同一個 Google 帳號登入。",
+          )}
+        </p>
+        <Steps device="ios" />
+        {others.map((d) => (
+          <details key={d}>
+            <summary>{t(deviceName[d])}</summary>
+            <Steps device={d} />
+          </details>
+        ))}
+      </section>
+      <section className="panel guide">
+        <h2>{t("收不到通知？")}</h2>
+        <ul className="how">
+          <li>
+            {t(
+              "iPhone、iPad：到「設定」→「通知」→「MerryMe」，打開「允許通知」。",
+            )}
+          </li>
+          <li>
+            {t(
+              "Android：在 Chrome 點網址列左邊的圖示 →「權限」→「通知」，選允許；也確認手機設定裡 Chrome 的通知是開的。",
+            )}
+          </li>
+          <li>
+            {t(
+              "電腦：點網址列左邊的圖示，把通知改成允許；也確認系統設定允許瀏覽器發通知。",
+            )}
+          </li>
+          <li>{t("專注模式、勿擾模式或省電模式開著時，通知可能不會跳出。")}</li>
+          <li>
+            {t(
+              "通知只會寫「你收到一張新的卡片」，不會顯示內容；點通知會打開主頁。",
+            )}
+          </li>
+        </ul>
+      </section>
+    </>
+  );
+}
+type Device = "ios" | "android" | "computer";
+const deviceName: Record<Device, string> = {
+  ios: "iPhone、iPad",
+  android: "Android 手機",
+  computer: "電腦",
+};
+// Step by step, from opening the site to allowing notices, per device.
+function Steps({ device }: { device: Device }) {
+  const site = location.host;
+  if (device === "ios")
+    return (
+      <>
+        <h3>{t("iPhone、iPad（iOS 16.4 以上）")}</h3>
+        <ol className="how">
+          <li>
+            {t(
+              "用 Safari 打開 {site}。如果是在 Instagram、LINE 裡打開的，先點「在外部瀏覽器開啟」。",
+              { site },
+            )}
+          </li>
+          <li>
+            {t("點畫面下方的分享按鈕")}
+            <Share aria-hidden />
+          </li>
+          <li>
+            {t("往下滑，選「加入主畫面」，再按「加入」")}
+            <SquarePlus aria-hidden />
+          </li>
+          <li>{t("回到手機主畫面，點 MerryMe 圖示打開")}</li>
+          <li>
+            {t(
+              "用 Google 登入（主畫面的 MerryMe 和 Safari 分開記住登入，要再登入一次）",
+            )}
+          </li>
+          <li>{t("打開右上角選單 →「開啟通知」→ 按「開啟推播通知」")}</li>
+          <li>{t("跳出詢問時，選「允許」")}</li>
+        </ol>
+      </>
+    );
+  if (device === "android")
+    return (
+      <>
+        <h3>{t("Android 手機")}</h3>
+        <ol className="how">
+          <li>
+            {t(
+              "用 Chrome 打開 {site}。如果是在 Instagram、LINE 裡打開的，先點「在外部瀏覽器開啟」。",
+              { site },
+            )}
+          </li>
+          <li>{t("用 Google 登入")}</li>
+          <li>{t("打開右上角選單 →「開啟通知」→ 按「開啟推播通知」")}</li>
+          <li>{t("跳出詢問時，選「允許」")}</li>
+        </ol>
+        <small>
+          {t(
+            "想像 App 一樣從主畫面打開，可以在 Chrome 選單選「加到主畫面」（不加也收得到通知）。",
+          )}
+        </small>
+      </>
+    );
+  return (
+    <>
+      <h3>{t("電腦")}</h3>
+      <ol className="how">
+        <li>
+          {t("用 Chrome、Edge、Firefox 或 Safari 打開 {site}，用 Google 登入", {
+            site,
+          })}
+        </li>
+        <li>{t("打開右上角選單 →「開啟通知」→ 按「開啟推播通知」")}</li>
+        <li>{t("跳出詢問時，選「允許」")}</li>
+      </ol>
+      <small>{t("瀏覽器完全關閉時，可能要等下次打開才會收到。")}</small>
     </>
   );
 }
@@ -230,8 +349,8 @@ export function Menu({
     return () => removeEventListener("keydown", close);
   }, [open]);
   const items: [string, string, ReactNode][] = [
-    ["/mail/in", "收到的信", <Inbox key="i" />],
-    ["/mail/out", "寄出的信", <Send key="s" />],
+    ["/mail/in", "收到的卡", <Inbox key="i" />],
+    ["/mail/out", "送出的卡", <Send key="s" />],
     ["/notify", "開啟通知", <Bell key="n" />],
     ["/language", "語言設定", <Languages key="l" />],
   ];
