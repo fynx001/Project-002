@@ -4,7 +4,7 @@
 // worker/site.js hands every request to the assets, and once a minute sends
 // web pushes for new cards (see that file for the two secrets it needs).
 {
-  "name": "project-002",
+  "name": "merryme",
   "compatibility_date": "2026-12-01",
   "main": "worker/site.js",
   "assets": {
@@ -16,6 +16,6 @@
   "vars": {
     "SUPABASE_URL": "https://hmktktkakciassfigicv.supabase.co",
     "VAPID_PUBLIC_KEY": "BO8wax2J9lq_Dl3jiG6lzluZ8X7xhM_8_3e2xO60EqLRI5zBeFpP4TBBYpEWWcTviW9Mk11RxCnbPiCP9m7UeWo",
-    "VAPID_SUBJECT": "https://project-002.fynx-projects.workers.dev",
+    "VAPID_SUBJECT": "https://merryme.fynx-projects.workers.dev",
   },
 }

@@ -4,6 +4,8 @@
 
 ## 已完成
 
+- [x] 2026-12-18 網址改為 https://merryme.fynx-projects.workers.dev（使用者在 Cloudflare 把 Worker 改名為 merryme）：wrangler.jsonc 的 name 與 VAPID_SUBJECT 同步更新。48d360f 以 merryme 建置成功，新網址 bundle 與本機一致；舊網址 project-002 已回 404。Supabase 的 Site URL / Redirect URLs 需改成新網址（使用者操作）；舊網址上開過的通知要在新網址重開。
+
 - [x] 2026-12-18 主頁卡片堆改成整齊的一疊（使用者給參考圖：綁好的一疊舊信）：旋轉縮到 ±4° 內，散開距離縮小，每張只往四邊露出一點。截圖確認，瀏覽器流程通過。
 
 - [x] 2026-12-18 選單頁淡出修正（使用者回報沒滑動就被淡掉）：淡出範圍改放在捲動區上方 16px 內距裡，未捲動時內容完全不被遮；標題與內容間距維持相近。截圖確認未捲動無淡出、捲動後上緣淡出，瀏覽器流程通過。
