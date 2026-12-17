@@ -11,11 +11,11 @@ import "./style.css";
 
 // Opened from the home screen, iOS sizes svh as if Safari's toolbars were
 // still there, leaving a band empty at the bottom. There the page takes the
-// window's real height instead.
-if (
+// window's real height instead, and starts lower (see --safe-top).
+const standalone =
   matchMedia("(display-mode: standalone)").matches ||
-  (navigator as { standalone?: boolean }).standalone
-) {
+  !!(navigator as { standalone?: boolean }).standalone;
+if (standalone) {
   const fit = () =>
     document.documentElement.style.setProperty("--screen", innerHeight + "px");
   fit();
@@ -84,7 +84,8 @@ function App({
     // Writing shares the desk's dark veil and light text.
     (desk || blurred ? "desk-mode" : "paper-mode") +
     (blurred ? " write-mode" : "") +
-    (menuPage && !gated ? " menu-page" : "");
+    (menuPage && !gated ? " menu-page" : "") +
+    (standalone ? " standalone" : "");
   const focused = ["u", "c", "reply"].includes(route);
   const scene = (route === "u" ? (extra as Box) : home.box).design.scene ?? 0;
   document.documentElement.dataset.scene = String(scene);

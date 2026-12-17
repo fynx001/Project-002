@@ -4,6 +4,8 @@
 
 ## 已完成
 
+- [x] 2026-12-18 主畫面模式頂部讓位（使用者回報 iOS 狀態列下的系統深色模糊蓋到 Logo 與分享膠囊）：該模糊是 iOS 系統效果，網頁關不掉；改為新增 --safe-top（=safe-area-inset-top，主畫面模式再加 18px），所有原本用 safe-area-inset-top 的地方（頁面上緣、側邊欄、固定元件、各頁高度計算）一起改用，standalone 旗標併入每次渲染的 html class。模擬主畫面模式量測：主頁、寫卡、收到的卡、通知、讀卡頁頂列都由 14→32px，側邊欄 24→42px，全部 scrollHeight=844 不需捲動；Safari 內不變。測試全過，已推送。iPhone 實機待確認。
+
 - [x] 2026-12-18 加到主畫面（iOS 網頁 App）相容（使用者回報：製作卡片浮在中間、底部空一段、頂部黑色狀態列）：從主畫面開啟時以 JS 量 innerHeight 設 --screen，CSS 的 100svh 全改為 var(--screen, 100svh)（Safari 內維持 svh）；index.html 加 apple-mobile-web-app-status-bar-style=black-translucent 與 mobile-web-app-capable，畫面延伸到狀態列下（既有 safe-area 內距避開）。桌面模擬 navigator.standalone 確認 --screen=844px、按鈕貼底；測試全過、build 成功。iPhone 實機待確認。
 
 - [x] 2026-12-18 「分享連結」改叫出系統分享選單（使用者要求，iPhone 的 AirDrop／訊息／LINE 那個）：新增 shareLink()，有 navigator.share 就開分享選單（標題 MerryMe），使用者關掉選單不做事；沒有分享選單或失敗才退回複製並顯示「已複製」。主頁膠囊、空主頁文字連結、卡片頁「分享」按鈕共用。瀏覽器測試改為攔截 navigator.share 並檢查分享出的 /u 連結；另以刪除 share 的瀏覽器確認退回複製正常。prettier、tsc、npm test 6 通過、瀏覽器流程通過。iPhone 實機待確認。
