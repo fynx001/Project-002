@@ -8,6 +8,20 @@ import { Letters, Account, Notify, Language, Menu, SignIn } from "./account";
 import { arrived, bringAlong } from "./google";
 import { t } from "./i18n";
 import "./style.css";
+
+// Opened from the home screen, iOS sizes svh as if Safari's toolbars were
+// still there, leaving a band empty at the bottom. There the page takes the
+// window's real height instead.
+if (
+  matchMedia("(display-mode: standalone)").matches ||
+  (navigator as { standalone?: boolean }).standalone
+) {
+  const fit = () =>
+    document.documentElement.style.setProperty("--screen", innerHeight + "px");
+  fit();
+  addEventListener("resize", fit);
+  addEventListener("orientationchange", () => setTimeout(fit, 300));
+}
 function App({
   home: initial,
   extra,
