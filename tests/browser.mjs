@@ -104,6 +104,7 @@ try {
   assert.equal(await b.locator(".who h2").innerText(), "B");
   assert.match(await b.locator(".drawer-top").innerText(), /bob\d+@merryme/);
   await b.getByRole("link", { name: "送出的卡" }).click();
+  await b.locator(".mail-list a").first().waitFor();
   assert.equal(await b.locator(".mail-list a").count(), 2);
   await a.goto(base);
   await a.waitForFunction(

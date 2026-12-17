@@ -69,7 +69,8 @@ function App({
   document.documentElement.className =
     // Writing shares the desk's dark veil and light text.
     (desk || blurred ? "desk-mode" : "paper-mode") +
-    (blurred ? " write-mode" : "");
+    (blurred ? " write-mode" : "") +
+    (menuPage && !gated ? " menu-page" : "");
   const focused = ["u", "c", "reply"].includes(route);
   const scene = (route === "u" ? (extra as Box) : home.box).design.scene ?? 0;
   document.documentElement.dataset.scene = String(scene);

@@ -2656,3 +2656,42 @@ input:focus-visible {
   margin-left: 6px;
   vertical-align: -3px;
 }
+
+/* Menu pages hold still: the header and the page title stay pinned and
+   only what is under the title scrolls, fading out just beneath it. */
+html.menu-page body {
+  height: 100svh;
+  min-height: 0;
+  overflow: hidden;
+}
+html.menu-page #root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+html.menu-page header {
+  flex: none;
+  margin-bottom: 0;
+}
+html.menu-page main {
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+}
+html.menu-page main > .scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 -22px calc(-24px - env(safe-area-inset-bottom));
+  /* The fade lives in this top padding, so nothing is faded at rest. */
+  padding: 16px 22px calc(24px + env(safe-area-inset-bottom));
+  -webkit-mask-image: linear-gradient(transparent 1px, #000 8px);
+  mask-image: linear-gradient(transparent 1px, #000 8px);
+  scrollbar-width: none;
+}
+html.menu-page main > .scroll::-webkit-scrollbar {
+  display: none;
+}

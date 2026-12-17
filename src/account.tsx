@@ -31,30 +31,32 @@ export function Letters({ home, out }: { home: Home; out: boolean }) {
   return (
     <>
       <Title>{out ? t("送出的卡") : t("收到的卡")}</Title>
-      {list.length === 0 ? (
-        <small className="none">
-          {out ? t("還沒有送出的卡") : t("還沒有收到的卡")}
-        </small>
-      ) : !out ? (
-        <Envelopes list={list} />
-      ) : (
-        <ul className="mail-list panel">
-          {list.map((c) => (
-            <li key={c.id}>
-              <a href={"/sent/" + c.id}>
-                <i />
-                <span>
-                  {c.addressed
-                    ? t("給 {name}", { name: c.addressed })
-                    : t("私人卡片")}
-                </span>
-                <small>{date(c.sent)}</small>
-                <ChevronRight />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="scroll">
+        {list.length === 0 ? (
+          <small className="none">
+            {out ? t("還沒有送出的卡") : t("還沒有收到的卡")}
+          </small>
+        ) : !out ? (
+          <Envelopes list={list} />
+        ) : (
+          <ul className="mail-list panel">
+            {list.map((c) => (
+              <li key={c.id}>
+                <a href={"/sent/" + c.id}>
+                  <i />
+                  <span>
+                    {c.addressed
+                      ? t("給 {name}", { name: c.addressed })
+                      : t("私人卡片")}
+                  </span>
+                  <small>{date(c.sent)}</small>
+                  <ChevronRight />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </>
   );
 }
@@ -94,18 +96,22 @@ export function Account({ email }: { email?: string }) {
   return (
     <>
       <Title>{t("帳號")}</Title>
-      <section className="panel">
-        <h2>{email}</h2>
-        <p>{t("已使用 Google 登入，換裝置用同一個帳號登入就能找回信箱。")}</p>
-        <Button
-          click={async () => {
-            if (await say(t("確定要登出嗎？"), { ok: t("登出"), cancel: true }))
-              await signOut();
-          }}
-        >
-          {t("登出")}
-        </Button>
-      </section>
+      <div className="scroll">
+        <section className="panel">
+          <h2>{email}</h2>
+          <p>{t("已使用 Google 登入，換裝置用同一個帳號登入就能找回信箱。")}</p>
+          <Button
+            click={async () => {
+              if (
+                await say(t("確定要登出嗎？"), { ok: t("登出"), cancel: true })
+              )
+                await signOut();
+            }}
+          >
+            {t("登出")}
+          </Button>
+        </section>
+      </div>
     </>
   );
 }
@@ -122,94 +128,98 @@ export function Notify() {
   return (
     <>
       <Title>{t("開啟通知")}</Title>
-      <section className="panel">
-        <h2>{t("這台裝置")}</h2>
-        {push === "install" ? (
+      <div className="scroll">
+        <section className="panel">
+          <h2>{t("這台裝置")}</h2>
+          {push === "install" ? (
+            <p>
+              {t(
+                "iPhone、iPad 要先把 MerryMe 加到主畫面，從主畫面打開後才能開啟通知。請照下面的步驟做。",
+              )}
+            </p>
+          ) : push === "unsupported" ? (
+            <p>
+              {t(
+                "這個瀏覽器收不到通知（例如 Instagram、LINE 裡的瀏覽器）。請照下面的步驟，換到手機的瀏覽器開啟。",
+              )}
+            </p>
+          ) : push === "denied" ? (
+            <p>
+              {t(
+                "這台裝置已封鎖 MerryMe 的通知。請照下方「收不到通知？」重新允許。",
+              )}
+            </p>
+          ) : push === "on" ? (
+            <>
+              <p>{t("已開啟。收到新的卡片時，這台裝置會跳出通知。")}</p>
+              <Button
+                click={async () => {
+                  await disablePush();
+                  setPush("off");
+                }}
+              >
+                {t("關閉推播通知")}
+              </Button>
+            </>
+          ) : push === "off" ? (
+            <>
+              <p>{t("收到新的卡片時，在這台裝置跳出通知。")}</p>
+              <Button
+                kind="primary"
+                click={async () => {
+                  await enablePush();
+                  setPush("on");
+                }}
+              >
+                {t("開啟推播通知")}
+              </Button>
+            </>
+          ) : null}
+        </section>
+        <section className="panel guide">
+          <h2>{t("怎麼收到通知")}</h2>
           <p>
             {t(
-              "iPhone、iPad 要先把 MerryMe 加到主畫面，從主畫面打開後才能開啟通知。請照下面的步驟做。",
+              "通知會送到你開啟過的每一台裝置，每台都要各自開啟一次，而且要用同一個 Google 帳號登入。",
             )}
           </p>
-        ) : push === "unsupported" ? (
-          <p>
-            {t(
-              "這個瀏覽器收不到通知（例如 Instagram、LINE 裡的瀏覽器）。請照下面的步驟，換到手機的瀏覽器開啟。",
-            )}
-          </p>
-        ) : push === "denied" ? (
-          <p>
-            {t(
-              "這台裝置已封鎖 MerryMe 的通知。請照下方「收不到通知？」重新允許。",
-            )}
-          </p>
-        ) : push === "on" ? (
-          <>
-            <p>{t("已開啟。收到新的卡片時，這台裝置會跳出通知。")}</p>
-            <Button
-              click={async () => {
-                await disablePush();
-                setPush("off");
-              }}
-            >
-              {t("關閉推播通知")}
-            </Button>
-          </>
-        ) : push === "off" ? (
-          <>
-            <p>{t("收到新的卡片時，在這台裝置跳出通知。")}</p>
-            <Button
-              kind="primary"
-              click={async () => {
-                await enablePush();
-                setPush("on");
-              }}
-            >
-              {t("開啟推播通知")}
-            </Button>
-          </>
-        ) : null}
-      </section>
-      <section className="panel guide">
-        <h2>{t("怎麼收到通知")}</h2>
-        <p>
-          {t(
-            "通知會送到你開啟過的每一台裝置，每台都要各自開啟一次，而且要用同一個 Google 帳號登入。",
-          )}
-        </p>
-        <Steps device="ios" />
-        {others.map((d) => (
-          <details key={d}>
-            <summary>{t(deviceName[d])}</summary>
-            <Steps device={d} />
-          </details>
-        ))}
-      </section>
-      <section className="panel guide">
-        <h2>{t("收不到通知？")}</h2>
-        <ul className="how">
-          <li>
-            {t(
-              "iPhone、iPad：到「設定」→「通知」→「MerryMe」，打開「允許通知」。",
-            )}
-          </li>
-          <li>
-            {t(
-              "Android：在 Chrome 點網址列左邊的圖示 →「權限」→「通知」，選允許；也確認手機設定裡 Chrome 的通知是開的。",
-            )}
-          </li>
-          <li>
-            {t(
-              "電腦：點網址列左邊的圖示，把通知改成允許；也確認系統設定允許瀏覽器發通知。",
-            )}
-          </li>
-          <li>{t("專注模式、勿擾模式或省電模式開著時，通知可能不會跳出。")}</li>
-          <li>
-            {t(
-              "通知只會寫「你收到一張新的卡片」，不會顯示內容；點通知會打開主頁。",
-            )}
-          </li>
-        </ul>
-      </section>
+          <Steps device="ios" />
+          {others.map((d) => (
+            <details key={d}>
+              <summary>{t(deviceName[d])}</summary>
+              <Steps device={d} />
+            </details>
+          ))}
+        </section>
+        <section className="panel guide">
+          <h2>{t("收不到通知？")}</h2>
+          <ul className="how">
+            <li>
+              {t(
+                "iPhone、iPad：到「設定」→「通知」→「MerryMe」，打開「允許通知」。",
+              )}
+            </li>
+            <li>
+              {t(
+                "Android：在 Chrome 點網址列左邊的圖示 →「權限」→「通知」，選允許；也確認手機設定裡 Chrome 的通知是開的。",
+              )}
+            </li>
+            <li>
+              {t(
+                "電腦：點網址列左邊的圖示，把通知改成允許；也確認系統設定允許瀏覽器發通知。",
+              )}
+            </li>
+            <li>
+              {t("專注模式、勿擾模式或省電模式開著時，通知可能不會跳出。")}
+            </li>
+            <li>
+              {t(
+                "通知只會寫「你收到一張新的卡片」，不會顯示內容；點通知會打開主頁。",
+              )}
+            </li>
+          </ul>
+        </section>
+      </div>
     </>
   );
 }
@@ -296,26 +306,28 @@ export function Language() {
   return (
     <>
       <Title>{t("語言設定")}</Title>
-      <ul className="mail-list panel" role="radiogroup">
-        {langs.map(([code, name]) => (
-          <li key={code}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={now === code}
-              lang={code === "zh" ? "zh-Hant" : code}
-              onClick={() => {
-                pick(code);
-                setLang(code);
-                followLanguage().catch(() => {});
-              }}
-            >
-              <span>{name}</span>
-              {now === code && <Check />}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="scroll">
+        <ul className="mail-list panel" role="radiogroup">
+          {langs.map(([code, name]) => (
+            <li key={code}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={now === code}
+                lang={code === "zh" ? "zh-Hant" : code}
+                onClick={() => {
+                  pick(code);
+                  setLang(code);
+                  followLanguage().catch(() => {});
+                }}
+              >
+                <span>{name}</span>
+                {now === code && <Check />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </>
   );
 }
