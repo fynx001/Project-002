@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Box, Letter } from "./api";
+import { t } from "./i18n";
 import tree from "./assets/cover-tree.jpg";
 import dog from "./assets/cover-dog.jpg";
 import cat from "./assets/cover-cat.jpg";
@@ -520,13 +521,13 @@ export function Art({
         const { label, rect } = brush(c);
         rect(0, 0, 600, 1067, cream);
         label("MerryMe", 300, 132, 22, red);
-        label(box.name + " 的信箱", 300, 240, 46, green);
+        label(t("{name} 的信箱", { name: box.name }), 300, 240, 46, green);
         c.save();
         c.translate(0, 310);
         landscape(c, box);
         c.restore();
         c.font = "26px serif";
-        wrap(c, box.note || "寫一封信給我吧", 490)
+        wrap(c, box.note || t("寫一封信給我吧"), 490)
           .slice(0, 7)
           .forEach((s, i) => label(s, 300, 725 + i * 35, 26, green));
       } else landscape(c, box);
@@ -539,7 +540,7 @@ export function Art({
       id={id}
       ref={ref}
       role="img"
-      aria-label={box ? "信箱插畫" : env ? "信封" : "卡片預覽"}
+      aria-label={box ? t("信箱插畫") : env ? t("信封") : t("卡片預覽")}
     />
   );
 }

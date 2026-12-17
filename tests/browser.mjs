@@ -5,7 +5,11 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const base = "http://127.0.0.1:5173";
   const person = async () => {
-    const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    // The interface follows the browser's language; these flows read Chinese.
+    const p = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      locale: "zh-TW",
+    });
     p.setDefaultTimeout(6000);
     await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     p.on("pageerror", (e) => console.error(e.message));

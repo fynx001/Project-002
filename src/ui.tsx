@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { Share2, Copy, ArrowLeft, Check } from "lucide-react";
+import { Send, Copy, ArrowLeft, Check } from "lucide-react";
 import { type Design } from "./api";
+import { t, locale } from "./i18n";
 export let [, route = "desk", key] = location.pathname.split("/");
 // Switch pages without reloading, so the tab bar stays put.
 export function parse() {
@@ -39,7 +40,7 @@ document.addEventListener("click", (e) => {
   go(u.href);
 });
 export const date = (s: string) =>
-  new Date(s).toLocaleDateString("zh-TW", { month: "short", day: "numeric" });
+  new Date(s).toLocaleDateString(locale(), { month: "short", day: "numeric" });
 export function Button({
   children,
   click,
@@ -66,13 +67,13 @@ export function Button({
         try {
           await click();
         } catch (e) {
-          alert((e as Error).message);
+          alert(t((e as Error).message));
         } finally {
           set(false);
         }
       }}
     >
-      {busy ? <span className="spinner" aria-label="處理中" /> : children}
+      {busy ? <span className="spinner" aria-label={t("處理中")} /> : children}
     </button>
   );
 }
@@ -124,7 +125,7 @@ export async function copy(url: string) {
     await navigator.clipboard.writeText(url);
     return true;
   } catch {
-    prompt("請複製連結", url);
+    prompt(t("請複製連結"), url);
     return false;
   }
 }
@@ -134,14 +135,14 @@ export function Share({ path }: { path: string }) {
   return (
     <div className="share">
       <input
-        aria-label="分享網址"
+        aria-label={t("分享網址")}
         readOnly
         value={url}
         onFocus={(e) => e.target.select()}
       />
       <div className="row">
         <Button click={async () => set(await copy(url))}>
-          {copied ? "已複製" : "複製連結"}
+          {copied ? t("已複製") : t("複製連結")}
           {copied ? <Check /> : <Copy />}
         </Button>
         {typeof navigator.share === "function" && (
@@ -149,8 +150,8 @@ export function Share({ path }: { path: string }) {
             kind="primary"
             click={() => navigator.share({ url }).catch(() => {})}
           >
-            分享
-            <Share2 />
+            {t("分享")}
+            <Send />
           </Button>
         )}
       </div>
@@ -166,7 +167,7 @@ export function Back({ to = "/desk", text = "返回", bare = false }) {
     <a
       className={"back" + (bare ? " bare" : "")}
       href={to}
-      aria-label={bare ? text : undefined}
+      aria-label={bare ? t(text) : undefined}
       onClick={(e) => {
         if (!(inApp || moved) || history.length < 2) return;
         e.preventDefault();
@@ -174,7 +175,42 @@ export function Back({ to = "/desk", text = "返回", bare = false }) {
       }}
     >
       <ArrowLeft />
-      {!bare && text}
+      {!bare && t(text)}
+    </a>
+  );
+}
+// Lucide's house, but the base line stops at the door, so the door stands
+// open at the bottom like a ㄇ.
+function House() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="lucide lucide-house"
+      aria-hidden="true"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2h-4v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+    </svg>
+  );
+}
+// Straight to the desk, whatever came before: a house, not an arrow, so it
+// is never mistaken for a step back.
+export function HomeLink({ text = "回到書桌", bare = false }) {
+  return (
+    <a
+      className={"back" + (bare ? " bare" : "")}
+      href="/desk"
+      aria-label={bare ? t(text) : undefined}
+    >
+      <House />
+      {!bare && t(text)}
     </a>
   );
 }
@@ -182,12 +218,12 @@ export function Title({
   eyebrow,
   children,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   children: ReactNode;
 }) {
   return (
     <div className="title">
-      <span className="eyebrow">{eyebrow}</span>
+      {eyebrow && <span className="eyebrow">{eyebrow}</span>}
       <h1>{children}</h1>
     </div>
   );
@@ -230,7 +266,7 @@ function Ask({
   hint,
   value = "",
   placeholder,
-  ok = "確定",
+  ok = t("確定"),
   max = 30,
   cancel,
   alt,
@@ -246,12 +282,17 @@ function Ask({
     try {
       await work();
     } catch (e) {
-      alert((e as Error).message);
+      alert(t((e as Error).message));
     } finally {
       wait(false);
     }
   };
-  useEffect(() => box.current!.showModal(), []);
+  useEffect(() => {
+    box.current!.showModal();
+    // An empty field waits for a tap, so its hint shows until then; one
+    // that holds a value is ready to edit at once.
+    if (!value) (document.activeElement as HTMLElement | null)?.blur();
+  }, []);
   return (
     <dialog
       ref={box}
@@ -273,7 +314,7 @@ function Ask({
         {title && <h2>{title}</h2>}
         {hint && <p className={title ? "" : "lead"}>{hint}</p>}
         <input
-          autoFocus
+          autoFocus={!!value}
           aria-label={title ?? placeholder ?? hint}
           value={text}
           maxLength={max}
@@ -288,7 +329,7 @@ function Ask({
               className="ask-cancel"
               onClick={() => end(null)}
             >
-              取消
+              {t("取消")}
             </button>
           )}
           <button type="submit" className="ask-ok" disabled={!text.trim()}>

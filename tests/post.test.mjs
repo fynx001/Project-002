@@ -97,3 +97,48 @@ test("only verified recipients can opt in, digest claims and acknowledgement", a
   );
   await db.close();
 });
+test("push subscriptions: save, claim once per new card, drop, remove", async () => {
+  const db = await database(),
+    id = crypto.randomUUID();
+  const a = request.bind(null, db, id),
+    b = request.bind(null, db, crypto.randomUUID());
+  await a("save", { name: "A", design: {}, note: "", published: true });
+  const endpoint = "https://web.push.apple.com/QGuQyavXutnMH";
+  await assert.rejects(
+    a("push", {
+      endpoint: "https://evil.example/x",
+      keys: { p256dh: "k", auth: "a" },
+    }),
+  );
+  await a("push", { endpoint, keys: { p256dh: "k", auth: "a" }, lang: "ja" });
+  const { slug } = (await a("home")).box;
+  await b("send", { slug, body: "hi", signed: "B", title: "", design: {} });
+  await assert.rejects(
+    db.transaction((t) =>
+      t.exec(
+        "set local role authenticated; select * from public.claim_pushes()",
+      ),
+    ),
+  );
+  const claim = () =>
+    db.transaction(async (t) => {
+      await t.exec("set local role service_role");
+      return (await t.query("select * from public.claim_pushes()")).rows;
+    });
+  assert.deepEqual(await claim(), [{ endpoint, lang: "ja" }]);
+  assert.deepEqual(await claim(), []);
+  // An opened card no longer waits for a push.
+  await b("send", { slug, body: "again", signed: "B", title: "", design: {} });
+  const [card] = (await a("home")).inbox;
+  await a("read", { id: card.id });
+  assert.deepEqual(await claim(), []);
+  await db.transaction(async (t) => {
+    await t.exec("set local role service_role");
+    await t.query("select public.drop_push($1)", [endpoint]);
+  });
+  assert.equal((await db.query("select from post.pushes")).rows.length, 0);
+  await a("push", { endpoint, keys: { p256dh: "k", auth: "a" } });
+  await a("unpush", { endpoint });
+  assert.equal((await db.query("select from post.pushes")).rows.length, 0);
+  await db.close();
+});

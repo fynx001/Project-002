@@ -1,9 +1,10 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { MailOpen, PenLine, Link2, Check, X } from "lucide-react";
+import { PenLine, Link2, Check, X } from "lucide-react";
 import { client, mail, type Home, type Box, type Card } from "./api";
 import { google, GoogleMark, returned } from "./google";
 import { Art } from "./art";
 import { go, date, copy, ask } from "./ui";
+import { t, lang } from "./i18n";
 // The desk: letters received, dropped in a loose pile.
 export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
   const { inbox } = home;
@@ -20,7 +21,7 @@ export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
   const write = (
     <div className="write-bar">
       <button type="button" className="primary" onClick={() => go("/write")}>
-        寫信
+        {t("寫信")}
         <PenLine />
       </button>
     </div>
@@ -31,17 +32,21 @@ export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
       {failed && (
         <div className="notice" role="alert">
           <span>{failed}</span>
-          <button type="button" aria-label="關閉提醒" onClick={() => clear("")}>
+          <button
+            type="button"
+            aria-label={t("關閉提醒")}
+            onClick={() => clear("")}
+          >
             <X />
           </button>
         </div>
       )}
       {hint && (
         <div className="notice">
-          <a href="/settings">已有三封信，連結 Google 保存它們</a>
+          <a href="/settings">{t("已有三封信，連結 Google 保存它們")}</a>
           <button
             type="button"
-            aria-label="關閉提醒"
+            aria-label={t("關閉提醒")}
             onClick={() => {
               localStorage.setItem("dismiss", "1");
               show(false);
@@ -53,11 +58,16 @@ export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
       )}
       {list.length === 0 ? (
         <div className="empty">
-          <MailOpen />
-          <h2>信箱裡只有雪</h2>
+          <h2>
+            <span aria-hidden>⋆⁺﹡</span>
+            {t("信箱裡只有雪")}
+            <span aria-hidden>⋆⁺ ₊</span>
+          </h2>
           <small>
+            {/* Japanese runs straight on from the link; the others leave a space. */}
             <ShareLink box={home.box} />
-            ，邀朋友寫一張卡片給你吧。
+            {lang === "ja" ? "" : " "}
+            {t("邀請朋友一起寫卡片吧！")}
           </small>
         </div>
       ) : all ? (
@@ -109,7 +119,7 @@ export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
       {list.length > scatter.length && (
         <div className="desk-foot">
           <button type="button" className="link" onClick={() => expand(!all)}>
-            {all ? "收回桌上" : "攤開全部 " + list.length + " 封"}
+            {all ? t("收回桌上") : t("攤開全部 {n} 封", { n: list.length })}
           </button>
         </div>
       )}
@@ -149,39 +159,35 @@ async function welcome(box: Box) {
   if (welcomed) return;
   welcomed = true;
   const name = await ask({
-    hint: "朋友寫卡片給你時，會看到這個名字。",
-    placeholder: "名字（暱稱）",
-    ok: "開始",
+    hint: t("朋友寫卡片給你時，會看到這個名字。"),
+    placeholder: t("名字（暱稱）"),
+    ok: t("開始"),
     cancel: false,
     // With a name, Google can keep this mailbox for other devices too; it
     // stays optional. Someone who has one already signs in with Google.
-    ...(client && {
-      alt: {
-        kind: "google",
-        label: (
-          <>
-            <GoogleMark />
-            透過 Google 繼續
-          </>
-        ),
-        pick: async (name: string) => {
+    alt: {
+      kind: "google",
+      label: (
+        <>
+          <GoogleMark />
+          {t("透過 Google 繼續")}
+        </>
+      ),
+      pick: async (name: string) => {
+        if (client)
           await keep(box, { name: name.slice(0, 30), published: true });
-          await google(true, "/desk");
-        },
+        await google(true, "/desk");
       },
-      aside: {
-        text: "已有帳號？使用 Google 帳戶登入",
-        run: () => google(false),
-      },
-    }),
+    },
+    aside: { text: t("已有帳號？登入"), run: () => google(false) },
   });
   if (name) await keep(box, { name: name.slice(0, 30), published: true });
   else welcomed = false;
 }
-export async function rename(box: Box, ok = "確定") {
+export async function rename(box: Box, ok = t("確定")) {
   const name = await ask({
-    title: "你的名字",
-    hint: "朋友寫卡片給你時，會看到這個名字。",
+    title: t("你的名字"),
+    hint: t("朋友寫卡片給你時，會看到這個名字。"),
     value: box.name,
     ok,
   });
@@ -205,7 +211,7 @@ export function LinkPill({ box }: { box: Box }) {
   const [copied, share] = useShare(box);
   return (
     <button type="button" className="link-pill surface" onClick={share}>
-      {copied ? "已複製" : "分享連結"}
+      {copied ? t("已複製") : t("分享連結")}
       {copied ? <Check /> : <Link2 />}
     </button>
   );
@@ -215,7 +221,7 @@ function ShareLink({ box }: { box: Box }) {
   const [copied, share] = useShare(box);
   return (
     <button type="button" className="inline-link" onClick={share}>
-      {copied ? "已複製" : "分享連結"}
+      {copied ? t("已複製") : t("分享連結")}
     </button>
   );
 }

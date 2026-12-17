@@ -1,4 +1,5 @@
 import { client } from "./api";
+import { t } from "./i18n";
 // What Supabase reports in the address after a Google round trip that failed.
 export function returned() {
   const q = new URLSearchParams(location.search + "&" + location.hash.slice(1));
@@ -6,8 +7,12 @@ export function returned() {
   if (!code) return "";
   history.replaceState(null, "", location.pathname);
   if (code === "identity_already_exists")
-    return "這個 Google 帳號已經連結到另一個信箱。要找回那個信箱，請到設定按「使用 Google 帳戶登入」。";
-  return "Google 連結沒有完成：" + (q.get("error_description") ?? code);
+    return t(
+      "這個 Google 帳號已經連結到另一個信箱。要找回那個信箱，請到「連結帳號」按「使用 Google 帳戶登入」。",
+    );
+  return t("Google 連結沒有完成：{reason}", {
+    reason: q.get("error_description") ?? code,
+  });
 }
 // Google: a guest links it to keep this mailbox; on a new device, signing in
 // with it switches to the mailbox it was linked to before.
@@ -15,6 +20,10 @@ export async function google(
   link: boolean,
   back = link ? "/settings" : "/desk",
 ) {
+  // Local testing has no Supabase: the buttons still show, to check the
+  // layout, but cannot sign in.
+  if (!client)
+    throw Error(t("本機測試模式無法使用 Google 登入，請在正式網站測試。"));
   const options = { redirectTo: location.origin + back };
   const { error } = link
     ? await client!.auth.linkIdentity({ provider: "google", options })

@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import { mail, type Home, type Card, type Letter } from "./api";
 import { Art, download, paperTextures, letterTextures } from "./art";
-import { route, key, go, Button, Share, Back, Title } from "./ui";
+import { route, key, go, Button, Share, Back, HomeLink, Title } from "./ui";
+import { t } from "./i18n";
 const steps = ["樣式", "書寫", "寄出"];
 const covers = ["聖誕樹", "小狗燈串", "星星貓", "薑餅人", "胡桃鉗", "泡湯雪人"];
 const marks = ["日戳", "波浪", "節慶", "無"];
@@ -44,18 +45,18 @@ function Stamps({
   art: (i: number) => ReactNode;
 }) {
   return (
-    <div className="stamps" role="radiogroup" aria-label={label}>
+    <div className="stamps" role="radiogroup" aria-label={t(label)}>
       {order.map((i) => (
         <button
           type="button"
           role="radio"
           aria-checked={value === i}
-          aria-label={names[i]}
+          aria-label={t(names[i])}
           key={i}
           onClick={() => pick(i)}
         >
           <span className="stamp">{art(i)}</span>
-          <span>{names[i]}</span>
+          <span>{t(names[i])}</span>
         </button>
       ))}
     </div>
@@ -118,10 +119,10 @@ function Toolbar({
   }, [open]);
   return (
     <div className="toolbar" ref={bar}>
-      <div className="tools surface" role="toolbar" aria-label="信紙設定">
+      <div className="tools surface" role="toolbar" aria-label={t("信紙設定")}>
         <button
           type="button"
-          aria-label="信紙"
+          aria-label={t("信紙")}
           aria-pressed={open === "paper"}
           onClick={() => pick("paper")}
         >
@@ -129,7 +130,7 @@ function Toolbar({
         </button>
         <button
           type="button"
-          aria-label="字體"
+          aria-label={t("字體")}
           aria-pressed={open === "font"}
           onClick={() => pick("font")}
         >
@@ -137,7 +138,7 @@ function Toolbar({
         </button>
         <button
           type="button"
-          aria-label="墨水"
+          aria-label={t("墨水")}
           aria-pressed={open === "ink"}
           onClick={() => pick("ink")}
         >
@@ -151,7 +152,7 @@ function Toolbar({
         <div
           className="palette surface"
           role="radiogroup"
-          aria-label={tools[open].name}
+          aria-label={t(tools[open].name)}
         >
           {tools[open].order.map((i) => {
             const name = tools[open].items[i];
@@ -161,8 +162,8 @@ function Toolbar({
                 type="button"
                 role="radio"
                 aria-checked={on}
-                aria-label={name}
-                title={name}
+                aria-label={t(name)}
+                title={t(name)}
                 key={name}
                 onClick={() => set({ ...design, [open]: i })}
               >
@@ -436,19 +437,34 @@ export function Editor({
   parent?: string;
 }) {
   // Signed fresh each time: a nickname may differ from friend to friend.
-  const [v, set] = useState<Letter>({
-    signed: "",
-    addressed: to || "",
-    body: "",
-    title: "",
-    design: {},
-  });
+  // The sent page and its letter are kept in this history entry, so coming
+  // Back from a page it links to (such as settings) finds them again.
+  const kept = history.state as {
+    done?: { token: string | null };
+    letter?: Letter;
+  } | null;
+  const [v, set] = useState<Letter>(
+    () =>
+      kept?.letter ?? {
+        signed: "",
+        addressed: to || "",
+        body: "",
+        title: "",
+        design: {},
+      },
+  );
   // Progress through steps; the style step has two halves: cover, envelope.
-  const [at, move] = useState(0);
+  const [at, move] = useState(kept?.letter ? 2 : 0);
+  // The envelope step's pinned heading reads 郵戳 once the postmark
+  // heading in the list reaches it; that one then hides, as if it had
+  // taken the pinned place, so the two never show at once. Each visit to a step starts at the top.
+  const [marked, pinMark] = useState(false);
+  const markHead = useRef<HTMLElement>(null);
+  useEffect(() => pinMark(false), [at]);
   // Replays the preview's unsealing.
   const [run, replay] = useState(0);
   const step = Math.floor(at);
-  const [done, finish] = useState<{ token: string | null }>();
+  const [done, finish] = useState(kept?.done);
   const goto = (n: number) => {
     move(n);
     scrollTo(0, 0);
@@ -456,29 +472,37 @@ export function Editor({
   if (done)
     return (
       <div className="success">
-        <span className="sent-mark">
-          <Send />
-        </span>
-        <Title eyebrow="Delivered">
-          {done.token ? "卡片準備好了" : "信件已投遞"}
-        </Title>
+        <Title>{done.token ? t("卡片準備好了！") : t("信件已投遞")}</Title>
         {done.token ? (
           <>
-            <p>將私人連結傳給對方。持有連結的人都能拆信與收藏。</p>
+            <p>{t("持有連結的人可以查看並收藏卡片")}</p>
             <Share path={"/c/" + done.token} />
           </>
         ) : (
           <>
-            <p>已送到 {to} 的信箱。</p>
+            <p>{t("已送到 {to} 的信箱。", { to: to! })}</p>
             <a className="link" href="/desk">
-              回到我的書桌
+              {t("回到我的書桌")}
             </a>
           </>
         )}
-        <a className="link" href="/settings">
-          設定回信通知
+        <a className="link" href="/notify">
+          {t("開啟回信通知")}
         </a>
-        <Back />
+        {/* Back to the letter just sent, at the step it was sent from. */}
+        <a
+          className="back"
+          href={location.pathname}
+          onClick={(e) => {
+            e.preventDefault();
+            history.replaceState({ letter: v }, "");
+            finish(undefined);
+            goto(2);
+          }}
+        >
+          <ArrowLeft />
+          {t("返回")}
+        </a>
       </div>
     );
   const d = v.design;
@@ -491,7 +515,7 @@ export function Editor({
         (step === 0 ? " fit" : step === 1 ? " fit fill" : " fit fill send")
       }
     >
-      {to && <span className="to-chip">寫給 {to}</span>}
+      {to && <span className="to-chip">{t("寫給 {to}", { to })}</span>}
       <ol className="steps">
         {steps.map((s, i) => (
           <li key={s} className={i === step ? "now" : i < step ? "past" : ""}>
@@ -502,7 +526,7 @@ export function Editor({
               />
             </span>
             <span className="num">{i + 1}</span>
-            {s}
+            {t(s)}
           </li>
         ))}
       </ol>
@@ -520,10 +544,25 @@ export function Editor({
             </div>
           )}
           <section className="drawer">
-            <div className="scroller">
+            {/* The step's heading stays put while the choices scroll. */}
+            <b className="pin">
+              {at === 0 ? t("選一張封面") : marked ? t("郵戳") : t("信封")}
+            </b>
+            {/* Keyed by step, so each step's list starts at the top. */}
+            <div
+              className="scroller"
+              key={at}
+              onScroll={(e) => {
+                const head = markHead.current;
+                if (!head) return;
+                const reached =
+                  head.getBoundingClientRect().top <=
+                  e.currentTarget.getBoundingClientRect().top + 2;
+                pinMark(reached);
+              }}
+            >
               {at === 0 ? (
                 <>
-                  <b>選一張封面</b>
                   <Stamps
                     label="封面"
                     names={covers}
@@ -541,19 +580,18 @@ export function Editor({
                 </>
               ) : (
                 <>
-                  <b>信封紙質</b>
                   <div
                     className="swatches papers"
                     role="radiogroup"
-                    aria-label="信封"
+                    aria-label={t("信封")}
                   >
                     {papersFirst.map((i) => (
                       <button
                         type="button"
                         role="radio"
                         aria-checked={(d.envelope ?? 3) === i}
-                        aria-label={envelopes[i]}
-                        title={envelopes[i]}
+                        aria-label={t(envelopes[i])}
+                        title={t(envelopes[i])}
                         key={i}
                         onClick={() => design({ ...d, envelope: i })}
                       >
@@ -562,11 +600,16 @@ export function Editor({
                             backgroundImage: `url(${paperTextures[i]})`,
                           }}
                         />
-                        <small>{envelopes[i]}</small>
+                        <small>{t(envelopes[i])}</small>
                       </button>
                     ))}
                   </div>
-                  <b>郵戳</b>
+                  <b
+                    ref={markHead}
+                    style={{ visibility: marked ? "hidden" : undefined }}
+                  >
+                    {t("郵戳")}
+                  </b>
                   <Stamps
                     label="郵戳"
                     names={marks}
@@ -588,11 +631,11 @@ export function Editor({
               {at === 0.5 && (
                 <Button kind="ghost" click={() => goto(0)}>
                   <ArrowLeft />
-                  上一步
+                  {t("上一步")}
                 </Button>
               )}
               <Button kind="primary" click={() => goto(at === 0 ? 0.5 : 1)}>
-                下一步
+                {t("下一步")}
                 <ArrowRight />
               </Button>
             </div>
@@ -617,17 +660,17 @@ export function Editor({
                 <div className="page">
                   {to && <p className="dear">Dear {to}</p>}
                   <textarea
-                    aria-label="內容"
+                    aria-label={t("內容")}
                     maxLength={800}
-                    placeholder="想說的話…"
+                    placeholder={t("想說的話…")}
                     value={v.body}
                     onChange={(e) => set({ ...v, body: e.target.value })}
                   />
                   <label className="sign">
                     <input
-                      aria-label="署名"
+                      aria-label={t("署名")}
                       maxLength={30}
-                      placeholder="署名"
+                      placeholder={t("署名")}
                       value={v.signed}
                       onChange={(e) => set({ ...v, signed: e.target.value })}
                     />
@@ -640,19 +683,19 @@ export function Editor({
           <div className="row">
             <Button kind="ghost" click={() => goto(0.5)}>
               <ArrowLeft />
-              上一步
+              {t("上一步")}
             </Button>
             <Button
               kind="primary"
               disabled={!ok}
               click={() => {
                 if (v.body.split("\n").length > 101)
-                  throw Error("最多可換行 100 次");
+                  throw Error(t("最多可換行 100 次"));
                 set({ ...v, body: v.body.trim(), signed: v.signed.trim() });
                 goto(2);
               }}
             >
-              預覽
+              {t("預覽")}
             </Button>
           </div>
         </>
@@ -663,7 +706,13 @@ export function Editor({
           <Button
             kind="primary"
             click={async () => {
-              finish(await mail("send", { ...v, slug, parent }));
+              const sent = await mail<{ token: string | null }>("send", {
+                ...v,
+                slug,
+                parent,
+              });
+              history.replaceState({ done: sent, letter: v }, "");
+              finish(sent);
               // A mailbox without a name takes its first signature.
               if (!home.box.name) {
                 const name = v.signed.slice(0, 30);
@@ -673,15 +722,15 @@ export function Editor({
               scrollTo(0, 0);
             }}
           >
-            {to ? "確認投遞" : "取得連結"}
+            {to ? t("確認投遞") : t("取得連結")}
             <Send />
           </Button>
           <div className="row">
             <Button kind="ghost" click={() => goto(1)}>
-              繼續編輯
+              {t("繼續編輯")}
             </Button>
             <Button kind="ghost" click={() => replay(run + 1)}>
-              再看一次
+              {t("再看一次")}
             </Button>
           </div>
         </>
@@ -701,7 +750,7 @@ export function Reader({
   if (!opened)
     return (
       <div className="closed">
-        <Title eyebrow={"From " + card.signed}>有一封給你的信</Title>
+        <Title eyebrow={"From " + card.signed}>{t("有一封給你的信")}</Title>
         <div className="float">
           <Art card={card} env />
         </div>
@@ -713,50 +762,46 @@ export function Reader({
             set(true);
           }}
         >
-          拆信
+          {t("拆信")}
           <MailOpen />
         </Button>
       </div>
     );
   return (
     <div className="opened">
-      <Back
-        to={out ? "/mail/out" : "/desk"}
-        text={out ? "寄出的信" : "回到書桌"}
-        bare
-      />
+      {out ? <Back to="/mail/out" text="寄出的信" bare /> : <HomeLink bare />}
       <Unseal v={card} id="card" />
       {!out && !card.mine && (
         <Button kind="primary" click={() => go("/reply/" + card.id)}>
-          回信給 {card.signed}
+          {t("回信給 {name}", { name: card.signed })}
           <Reply />
         </Button>
       )}
       <Button kind="ghost" click={() => download("card")}>
-        下載卡片
+        {t("下載卡片")}
         <Download />
       </Button>
       {out && card.token && (
         <section className="panel">
-          <h2>私人連結</h2>
+          <h2>{t("私人連結")}</h2>
           <Share path={"/c/" + card.token} />
           <Button
             kind="ghost danger"
             click={async () => {
-              if (confirm("撤銷後，已收藏或下載的副本仍會保留。")) {
+              if (confirm(t("撤銷後，已收藏或下載的副本仍會保留。"))) {
                 await mail("revoke", { id: key });
                 location.reload();
               }
             }}
           >
-            撤銷連結
+            {t("撤銷連結")}
           </Button>
         </section>
       )}
       {!out && (
         <div className="links">
           <a className="link" href="/settings">
-            連結帳號
+            {t("連結帳號")}
           </a>
           {!card.mine &&
             ["report", "block"].map((op) => (
@@ -765,16 +810,16 @@ export function Reader({
                 className="link quiet"
                 key={op}
                 onClick={async () => {
-                  if (!confirm("確定執行？")) return;
+                  if (!confirm(t("確定執行？"))) return;
                   try {
                     await mail(op, { id: card.id });
-                    alert("已完成");
+                    alert(t("已完成"));
                   } catch (e) {
                     alert((e as Error).message);
                   }
                 }}
               >
-                {op === "report" ? "檢舉" : "封鎖寄件人"}
+                {op === "report" ? t("檢舉") : t("封鎖寄件人")}
               </button>
             ))}
         </div>

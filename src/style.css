@@ -24,7 +24,7 @@
   --glow: 255, 214, 150;
   --radius: 18px;
   /* Buttons share the card/input corner family instead of a capsule. */
-  --btn-radius: 14px;
+  --btn-radius: 999px;
   --berry: #a52b40;
   --berry-deep: #802034;
   --snow: #fffaf2;
@@ -972,6 +972,11 @@ em {
 .success .title {
   align-items: center;
 }
+/* Keeps the heading and all below it where they sat when a 76px mark and
+   an eyebrow stood above it (76 + 16 gap + 16 eyebrow + 6 gap). */
+.success .title {
+  margin-top: 114px;
+}
 .closed > button,
 .success .share {
   width: 100%;
@@ -995,21 +1000,6 @@ em {
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 14px;
-}
-.sent-mark {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  color: var(--paper);
-  background: linear-gradient(180deg, #2b5246, var(--pine));
-  box-shadow: 0 0 0 10px rgba(31, 61, 53, 0.08);
-  animation: fly 0.9s var(--spring);
-}
-.sent-mark svg {
-  width: 30px;
-  height: 30px;
 }
 /* ---------- motion ---------- */
 @keyframes fade-in {
@@ -1076,12 +1066,6 @@ em {
   from {
     opacity: 0;
     transform: translateY(60px) rotate(-3deg) scale(0.96);
-  }
-}
-@keyframes fly {
-  from {
-    transform: translate(-80px, 80px) scale(0.6);
-    opacity: 0;
   }
 }
 @keyframes spin {
@@ -1169,8 +1153,8 @@ em {
   margin: auto -22px calc(-38px - env(safe-area-inset-bottom));
   padding: 20px 22px calc(16px + env(safe-area-inset-bottom));
   border-radius: 28px 28px 0 0;
-  /* Plain translucent sheet with a touch of black: no blur, border or shadow. */
-  background: rgba(20, 22, 30, 0.08);
+  /* Plain translucent dark sheet that stands apart from the backdrop: no blur, border or shadow. */
+  background: rgba(20, 22, 30, 0.22);
   border: none;
   box-shadow: none;
 }
@@ -1203,8 +1187,6 @@ em {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  -webkit-mask: linear-gradient(#000 calc(100% - 24px), transparent);
-  mask: linear-gradient(#000 calc(100% - 24px), transparent);
 }
 .drawer .scroller::-webkit-scrollbar {
   display: none;
@@ -1216,6 +1198,37 @@ em {
 }
 .drawer .row {
   flex-shrink: 0;
+}
+/* In the editor's bottom sheet the choices run to the sheet's bottom edge
+   and the buttons float over them, with nothing laid behind. The buttons
+   keep the exact place they have on every other step; the list leaves room
+   below so its last row can scroll clear of them. */
+.fit > .drawer {
+  position: relative;
+}
+.drawer .pin {
+  flex-shrink: 0;
+  padding-inline: 4px;
+}
+.fit > .drawer .scroller {
+  /* Choices scrolling up under the heading fade over a short distance
+     instead of being cut off; the bottom edge has no fade. */
+  -webkit-mask: linear-gradient(transparent, #000 5px);
+  mask: linear-gradient(transparent, #000 5px);
+  margin-bottom: calc(-16px - env(safe-area-inset-bottom));
+  padding-bottom: calc(46px + 28px + env(safe-area-inset-bottom));
+}
+.fit > .drawer .row {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+@media (max-width: 380px) {
+  .fit > .drawer .row {
+    left: 16px;
+    right: 16px;
+  }
 }
 .stamps {
   display: grid;
@@ -1330,7 +1343,7 @@ header .actions {
   min-height: 40px;
   background: var(--snow);
   border: none;
-  border-radius: 12px;
+  border-radius: 999px;
   padding: 0 14px;
   gap: 6px;
   font: 600 14px var(--sans);
@@ -1591,10 +1604,7 @@ html.locked body {
 }
 /* Empty desk: message sits in the middle of the screen. */
 .desk > .empty {
-  color: white;
-  text-shadow:
-    0 1px 3px #152320,
-    0 0 12px #152320;
+  color: var(--snow);
   flex: 1;
   justify-content: center;
   padding: 0 0 40px;
@@ -1617,10 +1627,27 @@ html.locked body {
   transform: none;
   opacity: 0.7;
 }
+/* The empty desk's words float on the scene: clean type, no hard glow,
+   only a wide soft shade so they stay readable on bright snow. */
+.desk > .empty {
+  text-shadow:
+    0 1px 2px rgba(20, 30, 28, 0.22),
+    0 2px 18px rgba(20, 30, 28, 0.32);
+}
+.desk > .empty h2 {
+  font: 600 19px/1.4 var(--sans);
+  letter-spacing: 0.06em;
+  color: var(--snow);
+}
 .desk > .empty small {
-  color: inherit;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  color: rgba(255, 250, 242, 0.9);
+}
+.desk > .empty .inline-link {
+  font-weight: 600;
 }
 .desk-mode .drawer-side {
   --oxblood: #ffa6aa;
@@ -1824,23 +1851,23 @@ html.locked body {
 .palette {
   background: var(--fill);
 }
-/* The tool strip: plain translucent white, no blur, border or shadow. */
+/* The tool strip matches the option sheet: plain translucent dark,
+   no blur, border or shadow, with light icons. */
 .tools {
-  background: rgba(255, 255, 255, 0.42);
+  background: rgba(20, 22, 30, 0.22);
+}
+.tools button {
+  color: rgba(255, 252, 246, 0.94);
 }
 .tools button[aria-pressed="true"] {
-  background: var(--spruce);
-  color: var(--snow);
+  background: rgba(255, 252, 246, 0.94);
+  color: var(--spruce);
   box-shadow: none;
 }
 .badge {
   background: var(--oxblood);
   box-shadow: 0 0 0 3px var(--paper);
   animation: none;
-}
-.sent-mark {
-  background: var(--pine);
-  box-shadow: none;
 }
 .toggle {
   background: var(--fill);
@@ -2114,11 +2141,6 @@ html.locked body {
   margin-top: 16px;
   color: #1c2522;
   background: #fff;
-  border: 1px solid rgba(28, 37, 34, 0.14);
-}
-.ask input:focus {
-  border-color: #805726;
-  box-shadow: 0 0 0 4px rgba(201, 164, 106, 0.22);
 }
 .ask .row {
   margin-top: 18px;
@@ -2145,9 +2167,8 @@ html.locked body {
 /* Google's button keeps its own colours when disabled, on any page. */
 .action.google:disabled {
   opacity: 0.5;
-  background: #fff;
+  background: #f2f2f2;
   color: #1f1f1f;
-  border-color: #747775;
 }
 .ask-aside {
   display: block;
@@ -2176,21 +2197,239 @@ html.locked body {
   color: var(--oxblood);
 }
 
-/* Google's sign-in button, as its branding asks: white, grey outline, the
-   four-colour G on the left of a plain label. */
+/* Google's sign-in button in its "neutral" style, as its branding allows:
+   light grey fill, no outline, the four-colour G left of a plain label. */
 .action.google {
   gap: 10px;
-  background: #fff;
+  background: #f2f2f2;
   color: #1f1f1f;
-  border: 1px solid #747775;
+  border: none;
   font: 500 15px var(--sans);
   letter-spacing: 0;
 }
 .action.google:hover {
-  background: #f8f9fa;
+  background: #e8e8e8;
 }
 .g-mark {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
+}
+
+/* ---------- Glassmorphism: buttons and cards ----------
+   Frosted panes over the scene: a translucent fill, the backdrop blurred
+   and slightly saturated, and a soft drop; no outline or rim. On dark scenes
+   (desk, write) the glass is pale; on paper pages it is clearer white. The
+   primary action stays berry, as tinted glass. Google's button keeps its own
+   look, as its branding asks. Without backdrop-filter, the solid look above
+   stays. */
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root {
+    --frost: blur(18px) saturate(160%);
+  }
+  :is(.action:not(.google), .primary, .panel, .notice, .link-pill, .ask) {
+    border: none;
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+
+  /* Paper pages */
+  .action:not(.google, .primary) {
+    background: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 10px 24px -16px rgba(60, 40, 10, 0.35);
+  }
+  :is(.action.primary, .primary) {
+    background: rgba(180, 32, 48, 0.86);
+    box-shadow: 0 12px 28px -14px rgba(120, 20, 40, 0.55);
+  }
+  .panel {
+    background: rgba(255, 255, 255, 0.36);
+    box-shadow: 0 24px 48px -28px rgba(60, 40, 10, 0.35);
+  }
+  .notice {
+    background: rgba(255, 255, 255, 0.34);
+  }
+
+  /* Dark scenes: desk, reading, writing */
+  .desk-mode .action:not(.google, .primary) {
+    background: rgba(24, 32, 30, 0.28);
+    box-shadow: 0 10px 26px -16px rgba(0, 0, 0, 0.45);
+  }
+  .desk-mode :is(.action.primary, .primary) {
+    background: rgba(180, 32, 48, 0.86);
+  }
+  .desk-mode .panel,
+  .desk-mode .notice {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.5);
+  }
+  .desk-mode .link-pill {
+    background: rgba(24, 32, 30, 0.28);
+    color: var(--snow);
+  }
+
+  /* The dialog: frosted ivory over a lighter dim, so the glass reads. */
+  .ask {
+    background: rgba(251, 247, 239, 0.68);
+    box-shadow: 0 30px 60px -24px rgba(20, 12, 6, 0.5);
+  }
+  .ask::backdrop {
+    background: rgba(20, 12, 6, 0.28);
+  }
+  .ask :is(.ask-ok, .ask-cancel) {
+    border: none;
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+  .ask .ask-ok {
+    background: rgba(180, 32, 48, 0.86);
+    box-shadow: 0 12px 28px -14px rgba(120, 20, 40, 0.55);
+  }
+  .ask .ask-cancel,
+  .ask .ask-ok:disabled {
+    background: rgba(255, 255, 255, 0.45);
+  }
+
+  /* Disabled stays glass, only quieter. */
+  .action:not(.google):disabled:not([aria-busy="true"]) {
+    background: rgba(255, 255, 255, 0.22);
+    box-shadow: none;
+  }
+  .desk-mode .action:not(.google):disabled:not([aria-busy="true"]) {
+    background: rgba(24, 32, 30, 0.16);
+  }
+
+  @media (hover: hover) {
+    .action:not(.google, .primary):enabled:hover {
+      background: rgba(255, 255, 255, 0.55);
+    }
+    .desk-mode .action:not(.google, .primary):enabled:hover,
+    .desk-mode .link-pill:enabled:hover {
+      background: rgba(24, 32, 30, 0.4);
+    }
+    :is(.action.primary, .primary):enabled:hover {
+      background: rgba(156, 24, 38, 0.92);
+    }
+  }
+}
+
+/* Fields outside the letter are long pills with no outline, glow or focus
+   ring; the caret shows where you type. The letter's signature line sets
+   its own shape above and is not affected. */
+input {
+  border: none;
+  border-radius: 999px;
+  padding-inline: 22px;
+}
+input:focus,
+input:focus-visible {
+  outline: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* The dialog reads centred, field included; its hint leaves once the
+   field is tapped. */
+.ask {
+  text-align: center;
+}
+.ask input {
+  text-align: center;
+}
+.ask input:focus::placeholder {
+  color: transparent;
+}
+
+/* ---------- Pages the menu opens (letters, settings) ----------
+   They share the writing page's world: the blurred desk painting, light
+   text, the back arrow in the header, and cards in the option sheet's
+   plain translucent dark, with no blur, border or shadow. */
+.desk-mode .panel,
+.desk-mode .mail-list.panel {
+  border-radius: 28px;
+  background: rgba(20, 22, 30, 0.22);
+  border: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.write-mode main > .title h1 {
+  font-size: 24px;
+  color: var(--snow);
+}
+.desk-mode .mail-list small,
+.desk-mode .mail-list svg {
+  color: rgba(255, 250, 242, 0.7);
+}
+.desk-mode .mail-list i.new {
+  background: var(--gold);
+}
+.desk-mode .none,
+.desk-mode main > small {
+  color: rgba(255, 250, 242, 0.8);
+}
+.desk-mode .panel .error {
+  color: #ffc2b8;
+}
+
+/* The writing tools' pop-out: dark frosted glass, so it stands apart from
+   the paper under it and hides the writing behind it. */
+.write-mode .palette {
+  background: rgba(34, 36, 46, 0.62);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.write-mode .palette button {
+  color: rgba(255, 252, 246, 0.94);
+}
+.write-mode .palette .tick {
+  color: var(--spruce);
+  background: rgba(255, 252, 246, 0.96);
+}
+
+/* Language choices: rows like the letter list, the chosen one ticked. */
+.mail-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 15px 2px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: 600 15px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.mail-list button span {
+  flex: 1;
+}
+.desk-mode .mail-list button svg {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+/* Steps for adding MerryMe to the Home Screen. */
+.how {
+  margin: 0;
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.how li::marker {
+  color: var(--gold);
+  font-weight: 600;
+}
+.how svg {
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  vertical-align: -3px;
 }
