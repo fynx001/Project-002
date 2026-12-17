@@ -29,17 +29,25 @@ const {
   DEV,
 } = import.meta.env;
 export const client = url && key ? createClient(url, key) : null;
-export async function identity() {
+// Who is here: the signed-in account's email, or nothing for a guest (who
+// still gets a mailbox of their own to write and keep cards with).
+export let signedIn = false;
+export async function identity(): Promise<string | undefined> {
+  const email = await who();
+  signedIn = !!email;
+  return email;
+}
+async function who() {
   if (!client) {
     if (!DEV || url || key) throw Error("請先設定 Supabase URL 與公開金鑰");
-    return;
+    return (await mail<{ email: string | null }>("devwho")).email ?? undefined;
   }
   const { data, error } = await client.auth.getSession();
   if (error) throw error;
-  if (data.session) return data.session.user;
+  const user = data.session?.user;
+  if (user) return user.email_confirmed_at ? user.email : undefined;
   const guest = await client.auth.signInAnonymously();
   if (guest.error) throw guest.error;
-  return guest.data.user;
 }
 export async function mail<T = void>(op: string, p: object = {}): Promise<T> {
   if (client) {

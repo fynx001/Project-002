@@ -1,23 +1,17 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { PenLine, Link2, Check, X } from "lucide-react";
-import { client, mail, type Home, type Box, type Card } from "./api";
-import { google, GoogleMark, returned } from "./google";
+import { PenLine, Link2, Check } from "lucide-react";
+import { mail, type Home, type Box, type Card } from "./api";
 import { Art } from "./art";
 import { go, date, copy, ask } from "./ui";
 import { t, lang } from "./i18n";
 // The desk: letters received, dropped in a loose pile.
-export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
+export function Mailroom({ home }: { home: Home }) {
   const { inbox } = home;
   const [all, expand] = useState(false);
   const list = inbox;
   useEffect(() => {
     if (!home.box.name) welcome(home.box);
   }, [home.box]);
-  // A Google link that came back failed is explained here, on the desk.
-  const [failed, clear] = useState(returned);
-  const [hint, show] = useState(
-    guest && inbox.length >= 3 && !localStorage.getItem("dismiss"),
-  );
   const write = (
     <div className="write-bar">
       <button type="button" className="primary" onClick={() => go("/write")}>
@@ -29,33 +23,6 @@ export function Mailroom({ home, guest }: { home: Home; guest: boolean }) {
   const label = (c: Card) => c.signed;
   return (
     <section className="desk">
-      {failed && (
-        <div className="notice" role="alert">
-          <span>{failed}</span>
-          <button
-            type="button"
-            aria-label={t("關閉提醒")}
-            onClick={() => clear("")}
-          >
-            <X />
-          </button>
-        </div>
-      )}
-      {hint && (
-        <div className="notice">
-          <a href="/settings">{t("已有三封信，連結 Google 保存它們")}</a>
-          <button
-            type="button"
-            aria-label={t("關閉提醒")}
-            onClick={() => {
-              localStorage.setItem("dismiss", "1");
-              show(false);
-            }}
-          >
-            <X />
-          </button>
-        </div>
-      )}
       {list.length === 0 ? (
         <div className="empty">
           <h2>
@@ -152,8 +119,8 @@ async function publish(box: Box) {
   await keep(box, { published: true });
   return true;
 }
-// Someone who came straight to the site, not through a friend's link or a
-// card, has no name yet: writing it is the whole sign-up.
+// A new account names itself once, on its first visit to the desk: friends
+// see this name on the cards they write.
 let welcomed = false;
 async function welcome(box: Box) {
   if (welcomed) return;
@@ -163,23 +130,6 @@ async function welcome(box: Box) {
     placeholder: t("名字（暱稱）"),
     ok: t("開始"),
     cancel: false,
-    // With a name, Google can keep this mailbox for other devices too; it
-    // stays optional. Someone who has one already signs in with Google.
-    alt: {
-      kind: "google",
-      label: (
-        <>
-          <GoogleMark />
-          {t("透過 Google 繼續")}
-        </>
-      ),
-      pick: async (name: string) => {
-        if (client)
-          await keep(box, { name: name.slice(0, 30), published: true });
-        await google(true, "/desk");
-      },
-    },
-    aside: { text: t("已有帳號？登入"), run: () => google(false) },
   });
   if (name) await keep(box, { name: name.slice(0, 30), published: true });
   else welcomed = false;

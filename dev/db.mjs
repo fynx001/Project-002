@@ -45,3 +45,13 @@ export function request(db, user, op, p = {}) {
     ).rows[0].data;
   });
 }
+// The signed-in state the dev server stands in for Google with.
+export async function account(db, user, login, name = "test") {
+  if (login)
+    await db.query(
+      "insert into auth.users(id,email,email_confirmed_at) values($1,$2,now()) on conflict(id) do update set email=excluded.email,email_confirmed_at=excluded.email_confirmed_at",
+      [user, String(name).replace(/[^a-z0-9]/gi, "") + "@merryme.local"],
+    );
+  const r = await db.query("select email from auth.users where id=$1", [user]);
+  return { email: r.rows[0]?.email ?? null };
+}

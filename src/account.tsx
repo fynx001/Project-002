@@ -11,11 +11,12 @@ import {
   SquarePlus,
   Menu as MenuIcon,
   X,
+  ExternalLink,
 } from "lucide-react";
-import { client, mail, type Box, type Home } from "./api";
-import { Button, Title, date } from "./ui";
+import { type Box, type Home } from "./api";
+import { Button, Title, date, say } from "./ui";
 import { rename } from "./mailbox";
-import { google, GoogleMark, returned } from "./google";
+import { google, GoogleMark, returned, signOut, openOutside } from "./google";
 import { t, lang, langs, setLang, type Lang } from "./i18n";
 import {
   pushState,
@@ -57,59 +58,61 @@ export function Letters({ home, out }: { home: Home; out: boolean }) {
     </>
   );
 }
-const switching =
-  "登入其他帳號會切換到那個信箱，這裡的訪客信件不會合併過去。確定繼續？";
-const localOnly = !client && (
-  <small>{t("本機測試模式：Google 登入與通知只能在正式網站使用。")}</small>
-);
-// Linking Google keeps this mailbox; signing in recovers another one.
-export function Account({ email }: { email?: string }) {
+// The desk asks for this first. Writing, reading and replying never do; a
+// guest's letters come along into the account.
+export function SignIn() {
   const [failed] = useState(returned);
   return (
     <>
-      <Title>{t("連結帳號")}</Title>
-      <section className="panel">
-        <h2>{email || t("登入")}</h2>
-        {!email && (
-          <p>{t("連結 Google 後，換裝置或清除瀏覽資料也能找回這個信箱。")}</p>
-        )}
+      <Title>{t("登入")}</Title>
+      <section className="panel sign-in">
+        <p>
+          {t(
+            "登入後就能在桌面收信，換裝置也找得回來。之前寫過、收過的卡片會一起帶進帳號。",
+          )}
+        </p>
         {failed && (
           <p className="error" role="alert">
             {failed}
           </p>
         )}
-        {!email && (
-          <Button kind="google" click={() => google(true)}>
-            <GoogleMark />
-            {t("透過 Google 繼續")}
-          </Button>
-        )}
+        <Button kind="google" click={() => google()}>
+          <GoogleMark />
+          {t("透過 Google 繼續")}
+        </Button>
+        <small>{t("Google 登入失敗？")}</small>
+        <Button click={() => openOutside()}>
+          {t("在外部瀏覽器開啟")}
+          <ExternalLink />
+        </Button>
       </section>
-      {!email && (
-        <section className="panel">
-          <h2>{t("已經有帳號？")}</h2>
-          <p>{t("在其他裝置連結過 Google 的信箱，可以在這裡找回。")}</p>
-          <Button
-            kind="google"
-            click={async () => {
-              if (confirm(t(switching))) await google(false);
-            }}
-          >
-            <GoogleMark />
-            {t("使用 Google 帳戶登入")}
-          </Button>
-        </section>
-      )}
-      {localOnly}
     </>
   );
 }
-// Notices for new cards and replies: push on this device, and email for a
-// mailbox linked to Google. A guest is shown both ways to get them.
-export function Notify({ home, email }: { home: Home; email?: string }) {
+// The account this browser is signed in to.
+export function Account({ email }: { email?: string }) {
+  return (
+    <>
+      <Title>{t("帳號")}</Title>
+      <section className="panel">
+        <h2>{email}</h2>
+        <p>{t("已使用 Google 登入，換裝置用同一個帳號登入就能找回信箱。")}</p>
+        <Button
+          click={async () => {
+            if (await say(t("確定要登出嗎？"), { ok: t("登出"), cancel: true }))
+              await signOut();
+          }}
+        >
+          {t("登出")}
+        </Button>
+      </section>
+    </>
+  );
+}
+// Notices for new cards and replies, as pushes on this device. (Email
+// notices are dropped: sending mail would need a domain of our own.)
+export function Notify() {
   const [push, setPush] = useState<PushState>();
-  const [notify, toggle] = useState(home.box.notify);
-  const [failed] = useState(returned);
   useEffect(() => {
     pushState().then(setPush, () => setPush("unsupported"));
   }, []);
@@ -165,37 +168,6 @@ export function Notify({ home, email }: { home: Home; email?: string }) {
           </>
         ) : null}
       </section>
-      <section className="panel">
-        <h2>{t("Email 通知")}</h2>
-        {failed && (
-          <p className="error" role="alert">
-            {failed}
-          </p>
-        )}
-        {email ? (
-          <>
-            <p>{t("有新的信或回信時寄 Email 到 {email}。", { email })}</p>
-            <Button
-              kind={notify ? "" : "primary"}
-              click={async () => {
-                await mail("notify", { enabled: !notify });
-                toggle(!notify);
-              }}
-            >
-              {notify ? t("關閉 Email 通知") : t("開啟 Email 通知")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <p>{t("連結 Google 後，有新的信或回信時會寄 Email 給你。")}</p>
-            <Button kind="google" click={() => google(true, "/notify")}>
-              <GoogleMark />
-              {t("透過 Google 繼續")}
-            </Button>
-          </>
-        )}
-      </section>
-      {localOnly}
     </>
   );
 }
@@ -304,13 +276,14 @@ export function Menu({
               <PenLine />
             </button>
             {email ? (
-              <p className="linked">
+              <a className="keep linked" href="/settings" onClick={shut}>
                 <i />
-                {t("已綁定 {email}", { email })}
-              </p>
+                {email}
+                <ChevronRight />
+              </a>
             ) : (
               <a className="keep" href="/settings" onClick={shut}>
-                {t("連結帳號")}
+                {t("登入")}
                 <ChevronRight />
               </a>
             )}

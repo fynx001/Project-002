@@ -4,6 +4,16 @@
 
 ## 已完成
 
+- [x] 2026-12-17 登入閘門與訪客資料帶入（使用者決定：收信、讀信、回信、寫信不需登入；進書桌要 Google 登入；登入頁同時有「在外部瀏覽器開啟」）。
+  - supabase/migrations/20261217130000_carry.sql：post.carries（只存權杖雜湊、15 分鐘、單次）、public.mail 新增 carry／merge。merge 只接受已登入帳號兌換訪客信箱：移動寄出卡片、收藏、推播訂閱、封鎖、檢舉，帳號沒名字／未開放時沿用訪客名字與 /u 連結，然後刪除訪客信箱。**正式環境尚未套用，需在 Supabase SQL Editor 執行。**
+  - 前端：src/account.tsx SignIn（Google、外部瀏覽器：LINE openExternalBrowser、Android intent、iOS x-safari-https，失敗顯示可複製連結）、帳號頁改為 email＋登出；src/google.tsx 改為 signInWithOAuth＋帶入權杖（localStorage carry、網址 ?carry=）；書桌歡迎框只剩輸入名字（不用 Google 名稱）；讀信頁訪客顯示「登入保存這張卡片」。移除舊的連結／切換帳號流程與「已有三封信」提醒。
+  - 本機：dev server 以 devlogin／devlogout／devwho 模擬 Google（localStorage devAccount 指定測試帳號名）。
+  - 驗證：npm test 6 項通過（新增帶入測試：未登入不能兌換、單次、名字與 slug 帶入、舊 /u 連結寄到帳號、推播訂閱移轉、帳號不會被併入）；node tests/browser.mjs 通過（A 登入後命名；B 以訪客收信回信後登入，名字 B 與兩封寄出信帶入）；Playwright 以 iPhone Instagram UA 截圖登入頁與複製連結備援，另一個瀏覽器打開 ?carry= 網址後權杖已保存、網址清除。正式 Google OAuth、IG／LINE 實機外開尚未測試。
+
+- [x] 2026-12-17 草稿（簡單版 A）與新信自動更新（使用者要求）。草稿存 localStorage 的 draft:card／draft:u:<slug>／draft:re:<id>，有內容才存，回來時還原內容與步驟（最多到書寫），寄出後刪除。App 在 visibilitychange 回到前景時與每 60 秒（僅前景）重新讀取 home。Playwright 實測：寫到一半離開再回來、重新整理皆還原（封面 cover:4、內文、署名），寄出後草稿清空、再寫為第 1 步；朋友連結的草稿與私人卡片分開；B 投遞後 A 觸發回到前景立即出現信與未讀點，不動作時 52 秒內自動出現。prettier、tsc、npm test（5 pass）、tests/browser.mjs 通過。尚未推上正式網站。
+- [x] 2026-12-17 依使用者決定：① 移除 Email 通知（通知頁只留推播，相關字串一併刪除；資料庫的 notify 欄位與 worker/notify.mjs 保留未用）；② 所有瀏覽器原生 alert／confirm／prompt 改為 App 對話框 say()（切換帳號、撤銷連結、檢舉／封鎖確認與完成、按鈕錯誤、對話框內錯誤、複製失敗備援）；③ 讀信頁拿掉「From ○○」小標；④ 點推播通知維持打開書桌（曾改為直接開最新未拆的信，使用者表示只要看到書桌即可，已還原）。Playwright 實測：B 經分享連結投遞給 A → A 開讀信頁無小標 → 拆信 → 檢舉確認框與「已完成」皆為 App 對話框、全程無原生對話框 → 再開 /desk?from-push 回到 /desk。prettier、tsc、npm test（5 pass）、tests/browser.mjs 通過。尚未推上正式網站。
+- [x] 2026-12-17 側邊欄底色改為 rgba(31,61,53,.8) 並加 18px 背景模糊（使用者要求加透明度），截圖確認文字清楚；prettier、tests/browser.mjs 通過。尚未推上正式網站。
+- [x] 2026-12-17 推上 main（f3873c7，含 fc4de99 之後所有 UI 改版、語言、通知、PWA 與推播），Cloudflare Workers Builds 建置成功並上線（約 5 分鐘後生效）。正式網站驗證：/sw.js、/manifest.webmanifest、/icon-192.png 以正確類型回應，首頁帶 manifest 連結；/notify 顯示推播與 Email 兩區塊、/language 顯示三種語言，無頁面錯誤。此次檢查在雲端多留一個訪客帳號。Worker 已不是純靜態，可在 Cloudflare 新增 Secret。
 - [x] 2026-12-17 側邊欄「設定」移除（與連結帳號重複，使用者要求），改為「開啟通知」（/notify）與「語言設定」（/language）；/settings 保留為「連結帳號」頁。寄出成功頁連結改為「開啟回信通知」→ /notify。
   - 語言：新增 src/i18n.ts（以中文原文為 key 的英日字典，t() 支援 {變數}），全站介面文字、日期、選項名稱、伺服器錯誤訊息接上；切換即時重繪、存 localStorage、預設依瀏覽器語言。tests/browser.mjs 固定 zh-TW。截圖確認中／英／日的側邊欄、書桌、寫信、通知頁。
   - 通知頁：推播區塊依裝置顯示開啟／關閉按鈕、iPhone 加到主畫面四步教學、權限被拒或不支援的說明；Email 區塊已綁定可開關、訪客引導連結 Google（回到 /notify）。
@@ -41,8 +51,8 @@
 - [x] 2026-12-17 修正：首次進站填完名字後馬上按寫信，署名沒有帶入（正式網站重現：立即按為空、等 2.5 秒則正確）。原因是較早發出的 home 讀取晚回來，蓋掉已有名字的資料。main.tsx 只採用最新一次 home 讀取的結果（保留）。之後使用者決定署名不自動帶入（見下一則），Editor 的補上邏輯已移除。tsc、prettier、build、npm test（2 pass）通過；node tests/browser.mjs 未執行（見下）。尚未部署到正式網站。
 - [x] 2026-12-17 本機開發改回 PGlite：.env.local 改名為 .env.production.local（git 忽略），vite 開發模式不讀，npm run build 才帶入雲端 Supabase。驗證：開 /desk 只有本機 /api/mail 請求、無 supabase.co 請求；node tests/browser.mjs 通過（含署名修正）；build 產物含雲端專案網址。Cloudflare 使用自己的建置變數，不受影響。
 - [x] 2026-12-17 使用者已在 Supabase URL Configuration 加入正式網址與 127.0.0.1:5173 的 /settings、/desk 回呼。
-- [ ] 推播上線前（使用者操作）：① Supabase SQL Editor 執行 supabase/migrations/20261217120000_push.sql；② Cloudflare Worker → Settings → Variables and Secrets 新增 Secret：SUPABASE_SECRET_KEY（Supabase 的 secret／service_role key）與 VAPID_PRIVATE_JWK（.vapid-private.json 的整段內容）；③ 確認 Supabase Redirect URLs 允許 /notify（Google 從通知頁回來）；④ iPhone 實測加到主畫面 → 開啟推播 → 另一帳號寄信 → 約 1 分鐘內收到通知。
-- [ ] 正式寄信需另接 SMTP（Resend 等，需自有網域）；Email 通知排程（worker/notify.mjs）尚未部署；README 的部署段落與 /inbox、/account 等舊路徑待更新。
+- [ ] 推播上線前（使用者操作）：① Supabase SQL Editor 執行 supabase/migrations/20261217120000_push.sql；② Cloudflare Worker → Settings → Variables and Secrets 新增 Secret：SUPABASE_SECRET_KEY（Supabase 的 secret／service_role key）與 VAPID_PRIVATE_JWK（.vapid-private.json 的整段內容）；④ iPhone 實測加到主畫面 → 開啟推播 → 另一帳號寄信 → 約 1 分鐘內收到通知。
+- [ ] README 的部署段落與 /inbox、/account 等舊路徑待更新（Email 通知已取消，不再需要 SMTP／Resend）。
 - [x] 2026-12-17 部署改用 Cloudflare Workers（使用者帳號找不到 Pages 入口）：新增 wrangler.jsonc（name project-002、assets 目錄 ./dist、not_found_handling single-page-application，讓 /desk、/u/…、/c/… 直接開啟或重新整理都回 index.html；public/_headers 一併生效）。本機 npm run build 後 npx wrangler@4 deploy --dry-run 讀到 dist 22 個檔案、無錯誤。建置變數 NODE_VERSION、VITE_SUPABASE_URL、VITE_SUPABASE_PUBLISHABLE_KEY 需在 Cloudflare 的 Build variables 設定。本機 .env.local 已填入 Supabase 專案（git 忽略）。
 - [x] 2026-12-17 程式碼推上 GitHub（使用者建立的私人 repo fynx001/Project-002）：分支 master 改名 main，第一次 commit f12140d（119 個檔案，上傳前掃描無金鑰與個人 email；根目錄 pp-*.png 驗證截圖未納入，仍在本機）。本機登入帳號無該 repo 權限，改用只限此 repo 的 SSH deploy key（~/.ssh/merryme_deploy，repo 內 core.sshCommand 指定，未改 ~/.ssh/config）。git ls-remote 確認遠端 main 為 f12140d。
 - [x] 2026-12-17 歡迎框說明句改小、改淡（使用者要求）：.ask p.lead 由 17px 粗 500 深色改為 15px 一般字重、灰色 #525956（與其他對話框說明同色）。截圖確認；prettier、build、node tests/browser.mjs 通過。
@@ -222,7 +232,7 @@
 
 - [ ] 收件人讀信頁（/c、/read）拆信後的操作與按鈕設計：使用者之後再決定（2026-12-17）。開啟動畫已確定與寄件人預覽相同（已套用同一個 Unseal），目前暫留回信、下載卡片、保存我的信箱、檢舉、封鎖，讀信頁不提供「再看一次」。
 
-- [ ] 先接獨立 Supabase 測試專案驗證匿名轉正式、Email 衝突及跨裝置登入。未實作帳號合併，切換前會警告，未保存資料可能失去存取權。尚無 Google、語言切換與一次性工作階段移轉。
-- [ ] 設定 SMTP、Resend、排程與網域，驗證真實寄送、失敗重試及停用。未配置 worker 時僅有站內未讀。
-- [ ] 完成上表實機矩陣、外部連結與下載相容性，確認超長文字、不同系統字型與 Emoji。草稿目前只在編輯頁記憶體中。信箱需重開或重新整理以取得新信。
+- [ ] 正式環境套用 20261217130000_carry.sql 後，實測：Safari／Chrome Google 登入與訪客資料帶入；IG、LINE 內按 Google 的結果與「在外部瀏覽器開啟」（iOS x-safari-https、Android intent、LINE openExternalBrowser）是否真的跳出並帶入。
+- [x] ~~設定 SMTP、Resend~~：2026-12-17 使用者決定不做 Email 通知，改用 Web Push。
+- [ ] 完成上表實機矩陣、外部連結與下載相容性，確認超長文字、不同系統字型與 Emoji。
 - [ ] 公開前補入口防濫用、檢舉處理、資料刪除介面、帳號衝突安全合併及大量信件分頁。核對服務額度與私人網址日誌政策。

@@ -16,9 +16,19 @@ import {
   Type,
   Check,
 } from "lucide-react";
-import { mail, type Home, type Card, type Letter } from "./api";
+import { mail, signedIn, type Home, type Card, type Letter } from "./api";
 import { Art, download, paperTextures, letterTextures } from "./art";
-import { route, key, go, Button, Share, Back, HomeLink, Title } from "./ui";
+import {
+  route,
+  key,
+  go,
+  Button,
+  Share,
+  Back,
+  HomeLink,
+  Title,
+  say,
+} from "./ui";
 import { t } from "./i18n";
 const steps = ["樣式", "書寫", "寄出"];
 const covers = ["聖誕樹", "小狗燈串", "星星貓", "薑餅人", "胡桃鉗", "泡湯雪人"];
@@ -443,9 +453,25 @@ export function Editor({
     done?: { token: string | null };
     letter?: Letter;
   } | null;
+  // An unsent letter is kept on this device as a draft, one per addressee:
+  // a private card, each friend's shared link, each letter replied to.
+  // Coming back picks it up where it was left; sending clears it.
+  const draftKey =
+    "draft:" + (slug ? "u:" + slug : parent ? "re:" + parent : "card");
+  const [draft] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(draftKey) ?? "null") as {
+        v: Letter;
+        at: number;
+      } | null;
+    } catch {
+      return null;
+    }
+  });
   const [v, set] = useState<Letter>(
     () =>
-      kept?.letter ?? {
+      kept?.letter ??
+      (draft ? { ...draft.v, addressed: to || "" } : null) ?? {
         signed: "",
         addressed: to || "",
         body: "",
@@ -454,7 +480,9 @@ export function Editor({
       },
   );
   // Progress through steps; the style step has two halves: cover, envelope.
-  const [at, move] = useState(kept?.letter ? 2 : 0);
+  const [at, move] = useState(
+    kept?.letter ? 2 : draft ? Math.min(draft.at, 1) : 0,
+  );
   // The envelope step's pinned heading reads 郵戳 once the postmark
   // heading in the list reaches it; that one then hides, as if it had
   // taken the pinned place, so the two never show at once. Each visit to a step starts at the top.
@@ -465,6 +493,17 @@ export function Editor({
   const [run, replay] = useState(0);
   const step = Math.floor(at);
   const [done, finish] = useState(kept?.done);
+  useEffect(() => {
+    if (done) return;
+    const begun =
+      v.body.trim() || v.signed.trim() || Object.keys(v.design).length;
+    // Back at the writing step at most: the preview is replayed, not kept.
+    if (begun)
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({ v, at: Math.min(at, 1) }),
+      );
+  }, [v, at]);
   const goto = (n: number) => {
     move(n);
     scrollTo(0, 0);
@@ -712,6 +751,7 @@ export function Editor({
                 parent,
               });
               history.replaceState({ done: sent, letter: v }, "");
+              localStorage.removeItem(draftKey);
               finish(sent);
               // A mailbox without a name takes its first signature.
               if (!home.box.name) {
@@ -750,7 +790,7 @@ export function Reader({
   if (!opened)
     return (
       <div className="closed">
-        <Title eyebrow={"From " + card.signed}>{t("有一封給你的信")}</Title>
+        <Title>{t("有一封給你的信")}</Title>
         <div className="float">
           <Art card={card} env />
         </div>
@@ -788,7 +828,11 @@ export function Reader({
           <Button
             kind="ghost danger"
             click={async () => {
-              if (confirm(t("撤銷後，已收藏或下載的副本仍會保留。"))) {
+              const sure = await say(
+                t("撤銷後，已收藏或下載的副本仍會保留。"),
+                { ok: t("撤銷連結"), cancel: true },
+              );
+              if (sure) {
                 await mail("revoke", { id: key });
                 location.reload();
               }
@@ -800,9 +844,11 @@ export function Reader({
       )}
       {!out && (
         <div className="links">
-          <a className="link" href="/settings">
-            {t("連結帳號")}
-          </a>
+          {!signedIn && (
+            <a className="link" href="/desk">
+              {t("登入保存這張卡片")}
+            </a>
+          )}
           {!card.mine &&
             ["report", "block"].map((op) => (
               <button
@@ -810,12 +856,14 @@ export function Reader({
                 className="link quiet"
                 key={op}
                 onClick={async () => {
-                  if (!confirm(t("確定執行？"))) return;
+                  const what = op === "report" ? t("檢舉") : t("封鎖寄件人");
+                  if (!(await say(t("確定執行？"), { ok: what, cancel: true })))
+                    return;
                   try {
                     await mail(op, { id: card.id });
-                    alert(t("已完成"));
+                    await say(t("已完成"));
                   } catch (e) {
-                    alert((e as Error).message);
+                    await say(t((e as Error).message));
                   }
                 }}
               >

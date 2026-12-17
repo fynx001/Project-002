@@ -4,7 +4,8 @@ import { identity, mail, type Home, type Card, type Box } from "./api";
 import { route, key, parse, Back, HomeLink } from "./ui";
 import { Mailroom, LinkPill } from "./mailbox";
 import { Reader, Editor } from "./letters";
-import { Letters, Account, Notify, Language, Menu } from "./account";
+import { Letters, Account, Notify, Language, Menu, SignIn } from "./account";
+import { arrived, bringAlong } from "./google";
 import { t } from "./i18n";
 import "./style.css";
 function App({
@@ -35,6 +36,12 @@ function App({
       redraw((n) => n + 1);
       fresh();
     };
+    // New letters show up without a reload: when the app comes back to the
+    // front (from another app, an unlocked phone, a tapped notice), and once
+    // a minute while it is on screen.
+    const back = () => document.visibilityState === "visible" && fresh();
+    const tick = setInterval(back, 60_000);
+    document.addEventListener("visibilitychange", back);
     // A new language redraws every word in place.
     const relabel = () => redraw((n) => n + 1);
     addEventListener("nav", moved);
@@ -44,14 +51,21 @@ function App({
       removeEventListener("nav", moved);
       removeEventListener("refresh", fresh);
       removeEventListener("lang", relabel);
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", back);
     };
   }, []);
+  // Writing, reading a card and replying are open to anyone; the desk and
+  // the pages around it ask for a Google sign-in first.
+  const gated =
+    !email &&
+    ["desk", "mail", "notify", "settings", "read", "sent"].includes(route);
   // Letters are read on the desk; everything else sits on paper.
   const desk = ["desk", "read", "sent", "c"].includes(route);
   // Writing a card, and the pages the menu opens, sit over a heavily
   // blurred copy of the desk painting.
   const menuPage = ["settings", "notify", "language", "mail"].includes(route);
-  const blurred = ["write", "reply", "u"].includes(route) || menuPage;
+  const blurred = ["write", "reply", "u"].includes(route) || menuPage || gated;
   document.documentElement.className =
     // Writing shares the desk's dark veil and light text.
     (desk || blurred ? "desk-mode" : "paper-mode") +
@@ -60,8 +74,9 @@ function App({
   const scene = (route === "u" ? (extra as Box) : home.box).design.scene ?? 0;
   document.documentElement.dataset.scene = String(scene);
   function page() {
+    if (gated) return <SignIn />;
     if (route === "settings") return <Account email={email} />;
-    if (route === "notify") return <Notify home={home} email={email} />;
+    if (route === "notify") return <Notify />;
     if (route === "language") return <Language />;
     if (route === "mail") return <Letters home={home} out={key === "out"} />;
     if (route === "write") return <Editor home={home} />;
@@ -86,7 +101,7 @@ function App({
         <Reader initial={card} out={route === "sent"} />
       );
     }
-    return <Mailroom home={home} guest={!email} />;
+    return <Mailroom home={home} />;
   }
   return (
     <>
@@ -104,7 +119,7 @@ function App({
         )}
         {!focused && (
           <div className="actions">
-            {route === "desk" && <LinkPill box={home.box} />}
+            {route === "desk" && !gated && <LinkPill box={home.box} />}
             <Menu
               unread={home.inbox.filter((c) => !c.opened).length}
               box={home.box}
@@ -125,8 +140,10 @@ async function boot() {
   )
     history.replaceState(null, "", "/desk" + location.search + location.hash);
   parse();
+  arrived();
   root.render(<p className="loading">{t("正在開啟信箱…")}</p>);
-  const user = await identity();
+  const email = await identity();
+  if (email) await bringAlong();
   const home = await mail<Home>("home");
   const extra =
     route === "u"
@@ -134,13 +151,7 @@ async function boot() {
       : route === "c"
         ? await mail<Card>("peek", { token: key })
         : undefined;
-  root.render(
-    <App
-      home={home}
-      extra={extra}
-      email={user?.email_confirmed_at ? user.email : undefined}
-    />,
-  );
+  root.render(<App home={home} extra={extra} email={email} />);
 }
 boot().catch((e) =>
   root.render(

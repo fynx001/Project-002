@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { database, request } from "../dev/db.mjs";
+import { database, request, account } from "../dev/db.mjs";
 test("private collection, isolation, revocation, public delivery and reply", async () => {
   const db = await database();
   const person = () => request.bind(null, db, crypto.randomUUID());
@@ -140,5 +140,66 @@ test("push subscriptions: save, claim once per new card, drop, remove", async ()
   await a("push", { endpoint, keys: { p256dh: "k", auth: "a" } });
   await a("unpush", { endpoint });
   assert.equal((await db.query("select from post.pushes")).rows.length, 0);
+  await db.close();
+});
+test("a guest's letters come along into the account it signs in to", async () => {
+  const db = await database();
+  const [g, acct, f] = [
+    crypto.randomUUID(),
+    crypto.randomUUID(),
+    crypto.randomUUID(),
+  ];
+  const guest = request.bind(null, db, g),
+    me = request.bind(null, db, acct),
+    friend = request.bind(null, db, f);
+  const letter = { signed: "G", title: "", body: "hi", design: {} };
+  await guest("save", {
+    name: "Guesty",
+    published: true,
+    design: {},
+    note: "",
+  });
+  const sent = await guest("send", letter);
+  await guest("open", await friend("send", { ...letter, signed: "F" }));
+  await guest("push", {
+    endpoint: "https://fcm.googleapis.com/fcm/send/x",
+    keys: { p256dh: "k", auth: "a" },
+  });
+  const { slug } = (await guest("home")).box;
+  const { token } = await guest("carry");
+  // Only a signed-in account can take a mailbox in.
+  await me("home");
+  await assert.rejects(me("merge", { token }));
+  await account(db, acct, true);
+  assert.deepEqual(await me("merge", { token }), { merged: true });
+  // Single use.
+  assert.deepEqual(await me("merge", { token }), {});
+  const home = await me("home");
+  assert.equal(home.box.name, "Guesty");
+  assert.equal(home.box.slug, slug);
+  assert.equal(home.inbox.length, 1);
+  assert.equal(home.sent[0].token, sent.token);
+  assert.equal(
+    (await db.query("select from post.pushes where owner=$1", [acct])).rows
+      .length,
+    1,
+  );
+  // The old link now reaches the account; the guest mailbox is gone.
+  await friend("send", { ...letter, slug });
+  assert.equal((await me("home")).inbox.length, 2);
+  assert.equal(
+    (await db.query("select from post.boxes where owner=$1", [g])).rows.length,
+    0,
+  );
+  // An account is never folded into another.
+  const o = crypto.randomUUID();
+  const other = request.bind(null, db, o);
+  await account(db, o, true);
+  const { token: theirs } = await other("carry");
+  assert.deepEqual(await me("merge", { token: theirs }), {});
+  assert.equal(
+    (await db.query("select from post.boxes where owner=$1", [o])).rows.length,
+    1,
+  );
   await db.close();
 });

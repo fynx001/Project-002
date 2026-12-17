@@ -1813,6 +1813,28 @@ html.locked body {
   width: 14px;
   height: 14px;
 }
+/* Signed in: the account's email, leading to the account page. */
+.keep.linked {
+  gap: 7px;
+  margin-top: 2px;
+  font-weight: 400;
+  white-space: normal;
+  color: var(--ink);
+}
+/* The sign-in page: Google first, the way out of an app's browser below. */
+.sign-in {
+  display: grid;
+  gap: 12px;
+}
+.sign-in small {
+  margin: 10px 0 -4px;
+  text-align: center;
+  opacity: 0.75;
+}
+.sign-in .action svg:not(.g-mark) {
+  width: 16px;
+  height: 16px;
+}
 .drawer-top .close {
   flex: 0 0 44px;
   min-height: 44px;
@@ -1885,8 +1907,12 @@ html.locked body {
   border-left: none;
   box-shadow: none;
 }
+/* Pine, a little see-through: the page shows faintly behind, blurred so
+   the menu stays easy to read. */
 .desk-mode .drawer-side {
-  background: var(--pine);
+  background: rgba(31, 61, 53, 0.8);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
 }
 .paper-mode .burger,
 .desk-mode .burger {

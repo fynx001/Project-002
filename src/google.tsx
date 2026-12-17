@@ -1,34 +1,94 @@
-import { client } from "./api";
+import { client, mail } from "./api";
 import { t } from "./i18n";
+import { say } from "./ui";
 // What Supabase reports in the address after a Google round trip that failed.
 export function returned() {
   const q = new URLSearchParams(location.search + "&" + location.hash.slice(1));
   const code = q.get("error_code") ?? q.get("error");
   if (!code) return "";
   history.replaceState(null, "", location.pathname);
-  if (code === "identity_already_exists")
-    return t(
-      "這個 Google 帳號已經連結到另一個信箱。要找回那個信箱，請到「連結帳號」按「使用 Google 帳戶登入」。",
-    );
-  return t("Google 連結沒有完成：{reason}", {
+  return t("Google 登入沒有完成：{reason}", {
     reason: q.get("error_description") ?? code,
   });
 }
-// Google: a guest links it to keep this mailbox; on a new device, signing in
-// with it switches to the mailbox it was linked to before.
-export async function google(
-  link: boolean,
-  back = link ? "/settings" : "/desk",
-) {
-  // Local testing has no Supabase: the buttons still show, to check the
-  // layout, but cannot sign in.
-  if (!client)
-    throw Error(t("本機測試模式無法使用 Google 登入，請在正式網站測試。"));
-  const options = { redirectTo: location.origin + back };
-  const { error } = link
-    ? await client!.auth.linkIdentity({ provider: "google", options })
-    : await client!.auth.signInWithOAuth({ provider: "google", options });
+// Letters written or kept as a guest follow the person into their account:
+// before leaving for Google, the guest mailbox hands out a one-time token,
+// and once signed in the account redeems it. A token can also arrive in the
+// address, from a guest in another browser (an app's built-in one).
+const held = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem("carry") || "[]");
+  } catch {
+    return [];
+  }
+};
+const hold = (token: string) =>
+  localStorage.setItem("carry", JSON.stringify([...held(), token].slice(-5)));
+export function arrived() {
+  const q = new URLSearchParams(location.search);
+  const token = q.get("carry");
+  if (!token) return;
+  hold(token);
+  q.delete("carry");
+  q.delete("openExternalBrowser");
+  const rest = q.toString();
+  history.replaceState(null, "", location.pathname + (rest ? "?" + rest : ""));
+}
+export async function bringAlong() {
+  const tokens = held();
+  if (!tokens.length) return;
+  for (const token of tokens) await mail("merge", { token }).catch(() => {});
+  localStorage.removeItem("carry");
+}
+// Google sign-in, from the page the desk asks for it on. Local testing has
+// no Google: the dev server signs into a fixed test account instead.
+export async function google(back = location.pathname) {
+  hold((await mail<{ token: string }>("carry")).token);
+  if (!client) {
+    await mail("devlogin", { as: localStorage.getItem("devAccount") });
+    location.assign(back);
+    return;
+  }
+  const { error } = await client.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + back },
+  });
   if (error) throw error;
+}
+export async function signOut() {
+  if (client) await client.auth.signOut();
+  else await mail("devlogout");
+  location.assign("/desk");
+}
+// Apps such as Instagram and LINE open links in their own browser, where
+// Google may refuse to sign in. This opens the same page in the phone's
+// browser, with the guest's letters along; where no app trick works, the
+// link is there to copy.
+export async function openOutside(back = location.pathname) {
+  const { token } = await mail<{ token: string }>("carry");
+  const url = new URL(back, location.origin);
+  url.searchParams.set("carry", token);
+  const ua = navigator.userAgent;
+  if (/\bLine\//i.test(ua)) url.searchParams.set("openExternalBrowser", "1");
+  const plain = url.href;
+  const rest = plain.slice("https://".length);
+  const target = /\bLine\//i.test(ua)
+    ? plain
+    : /android/i.test(ua)
+      ? `intent://${rest}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(plain)};end`
+      : /iphone|ipad|ipod/i.test(ua)
+        ? "x-safari-" + plain
+        : "";
+  if (target && location.protocol === "https:") {
+    location.href = target;
+    // Still here a moment later: the app kept the page, so offer the link.
+    await new Promise((r) => setTimeout(r, 1500));
+    if (document.visibilityState !== "visible") return;
+  }
+  await say(t("複製這個連結，貼到 Safari 或 Chrome 開啟，再用 Google 登入。"), {
+    field: plain,
+    ok: t("完成"),
+  });
 }
 // Google's own mark, as its sign-in buttons show it.
 export function GoogleMark() {

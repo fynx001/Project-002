@@ -67,7 +67,7 @@ export function Button({
         try {
           await click();
         } catch (e) {
-          alert(t((e as Error).message));
+          await say(t((e as Error).message));
         } finally {
           set(false);
         }
@@ -125,7 +125,7 @@ export async function copy(url: string) {
     await navigator.clipboard.writeText(url);
     return true;
   } catch {
-    prompt(t("請複製連結"), url);
+    await say(t("請複製連結"), { field: url, ok: t("完成") });
     return false;
   }
 }
@@ -229,6 +229,86 @@ export function Title({
   );
 }
 
+// The app's own stand-in for alert() and confirm(): a short message in the
+// same dialog as ask(). With cancel, resolves true only for the OK button;
+// field shows a read-only line to copy, such as a link.
+export function say(
+  message: string,
+  o: { ok?: string; cancel?: boolean; field?: string } = {},
+): Promise<boolean> {
+  return new Promise((done) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const end = (yes: boolean) => {
+      root.unmount();
+      host.remove();
+      done(yes);
+    };
+    root.render(<Say message={message} {...o} end={end} />);
+  });
+}
+function Say({
+  message,
+  ok = t("知道了"),
+  cancel,
+  field,
+  end,
+}: {
+  message: string;
+  ok?: string;
+  cancel?: boolean;
+  field?: string;
+  end: (yes: boolean) => void;
+}) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    box.current!.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={box}
+      className="ask"
+      aria-label={message}
+      onCancel={(e) => {
+        e.preventDefault();
+        end(false);
+      }}
+      onClick={(e) => e.target === box.current && end(false)}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          end(true);
+        }}
+      >
+        <p className="lead">{message}</p>
+        {field && (
+          <input
+            readOnly
+            value={field}
+            aria-label={message}
+            onFocus={(e) => e.target.select()}
+          />
+        )}
+        <div className="row">
+          {cancel && (
+            <button
+              type="button"
+              className="ask-cancel"
+              onClick={() => end(false)}
+            >
+              {t("取消")}
+            </button>
+          )}
+          <button type="submit" className="ask-ok" autoFocus>
+            {ok}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
 // Asks for one line of text in the app's own dialog (not the browser's
 // prompt). Resolves to the trimmed text, or null when dismissed.
 export function ask(o: AskOptions): Promise<string | null> {
@@ -282,7 +362,7 @@ function Ask({
     try {
       await work();
     } catch (e) {
-      alert(t((e as Error).message));
+      await say(t((e as Error).message));
     } finally {
       wait(false);
     }

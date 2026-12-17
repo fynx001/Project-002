@@ -22,10 +22,18 @@ try {
   const a = await person(),
     b = await person();
   const click = (p, s) => p.getByText(s, { exact: true }).first().click();
-  // Home is the desk itself; the old mailbox address lands there too.
+  // Home is the desk itself; the old mailbox address lands there too. The
+  // desk asks for Google first (the dev server stands in for it).
   await a.goto(base + "/inbox");
+  await a.getByRole("heading", { name: "登入" }).waitFor();
+  await a.getByText("在外部瀏覽器開啟").waitFor();
+  await a.screenshot({ path: "/private/tmp/merry-signin.png" });
+  await a.evaluate(() =>
+    localStorage.setItem("devAccount", "alice" + Date.now()),
+  );
+  await a.getByRole("button", { name: "透過 Google 繼續" }).click();
   await a.getByText("信箱裡只有雪").waitFor();
-  // Coming straight to the site, the name is the whole sign-up.
+  // A new account names itself once.
   const hello = a.getByRole("dialog", {
     name: "朋友寫卡片給你時，會看到這個名字。",
   });
@@ -82,14 +90,21 @@ try {
   await b.goto(link);
   await b.getByText("寫給 愛麗絲").waitFor();
   await send(b, "B");
-  // B arrived through a link; their signature named their own mailbox.
+  // B wrote and replied as a guest; the desk asks them to sign in, and
+  // their letters and name come along into the account.
   await b.goto(base + "/desk");
+  await b.getByRole("heading", { name: "登入" }).waitFor();
+  await b.evaluate(() =>
+    localStorage.setItem("devAccount", "bob" + Date.now()),
+  );
+  await b.getByRole("button", { name: "透過 Google 繼續" }).click();
+  await b.locator(".pile .letter").first().waitFor();
+  assert.equal(await b.getByRole("dialog").count(), 0);
   await b.getByRole("button", { name: "選單", exact: true }).click();
   assert.equal(await b.locator(".who h2").innerText(), "B");
-  assert.match(
-    await b.locator(".drawer-top").innerText(),
-    /訪客[\s\S]*連結帳號/,
-  );
+  assert.match(await b.locator(".drawer-top").innerText(), /bob\d+@merryme/);
+  await b.getByRole("link", { name: "寄出的信" }).click();
+  assert.equal(await b.locator(".mail-list a").count(), 2);
   await a.goto(base);
   await a.waitForFunction(
     () => document.querySelectorAll(".pile .letter").length === 2,
