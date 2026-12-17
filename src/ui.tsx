@@ -1,0 +1,298 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { Share2, Copy, ArrowLeft, Check } from "lucide-react";
+import { type Design } from "./api";
+export let [, route = "desk", key] = location.pathname.split("/");
+// Switch pages without reloading, so the tab bar stays put.
+export function parse() {
+  [, route = "desk", key] = location.pathname.split("/");
+}
+// Moving within the app switches the view in place: no reload, so no blank
+// page or flash between screens. Links from outside (/u, /c) and other
+// sites still load in full, since those pages fetch their own data first.
+const whole = (path: string) => /^\/(u|c)\//.test(path);
+let moved = false; // whether this document has moved between views
+export function go(url: string) {
+  const u = new URL(url, location.href);
+  if (u.origin !== location.origin || whole(u.pathname))
+    return location.assign(url);
+  history.pushState(null, "", u.pathname + u.search + u.hash);
+  moved = true;
+  view();
+  scrollTo(0, 0);
+}
+// Re-read the address and tell the app to draw the new view.
+function view() {
+  parse();
+  dispatchEvent(new Event("nav"));
+}
+addEventListener("popstate", view);
+// Plain links inside the app take the same in-place route.
+document.addEventListener("click", (e) => {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey)
+    return;
+  const a = (e.target as Element).closest?.("a[href]") as HTMLAnchorElement;
+  if (!a || a.target || a.hasAttribute("download")) return;
+  const u = new URL(a.href);
+  if (u.origin !== location.origin || whole(u.pathname)) return;
+  e.preventDefault();
+  go(u.href);
+});
+export const date = (s: string) =>
+  new Date(s).toLocaleDateString("zh-TW", { month: "short", day: "numeric" });
+export function Button({
+  children,
+  click,
+  kind = "",
+  disabled = false,
+  label,
+}: {
+  children: ReactNode;
+  click: () => unknown;
+  kind?: string;
+  disabled?: boolean;
+  label?: string;
+}) {
+  const [busy, set] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled || busy}
+      aria-busy={busy}
+      className={`action ${kind}`}
+      onClick={async () => {
+        set(true);
+        try {
+          await click();
+        } catch (e) {
+          alert((e as Error).message);
+        } finally {
+          set(false);
+        }
+      }}
+    >
+      {busy ? <span className="spinner" aria-label="處理中" /> : children}
+    </button>
+  );
+}
+// Colours shown beside each option, matching the canvas artwork.
+const swatches: Record<string, string[]> = {
+  paint: ["#c44330", "#204d45", "#f0daa8", "#547a9a"],
+  scene: ["#91b478", "#e9f3f6", "#26385c", "#f5dfbf"],
+  envelope: ["#fbf8f3", "#e8bd85", "#f6ecd0", "#f6efe2"],
+  paper: ["#fff9e7", "#f3dfbe", "#fffdf6", "#ffffff"],
+  ink: ["#204d45", "#343544", "#913a35", "#31548b"],
+  seal: ["#c44330", "#204d45", "#ae7e42"],
+  stamp: ["#c44330", "#204d45", "#294669"],
+};
+export function options(
+  design: Design,
+  set: (d: Design) => void,
+  fields: Record<string, string>,
+) {
+  return Object.entries(fields).map(([k, line]) => {
+    const [name, ...items] = line.split(" ");
+    return (
+      <section className="option" key={k}>
+        <b>{name}</b>
+        <div className="choices" role="radiogroup" aria-label={name}>
+          {items.map((v, i) => {
+            const on = (design[k] ?? 0) === i;
+            const dot = swatches[k]?.[i];
+            return (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={on}
+                key={v}
+                className={on ? "chip on" : "chip"}
+                onClick={() => set({ ...design, [k]: i })}
+              >
+                {dot && <i style={{ background: dot }} />}
+                {v}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  });
+}
+export async function copy(url: string) {
+  try {
+    await navigator.clipboard.writeText(url);
+    return true;
+  } catch {
+    prompt("請複製連結", url);
+    return false;
+  }
+}
+export function Share({ path }: { path: string }) {
+  const url = location.origin + path;
+  const [copied, set] = useState(false);
+  return (
+    <div className="share">
+      <input
+        aria-label="分享網址"
+        readOnly
+        value={url}
+        onFocus={(e) => e.target.select()}
+      />
+      <div className="row">
+        <Button click={async () => set(await copy(url))}>
+          {copied ? "已複製" : "複製連結"}
+          {copied ? <Check /> : <Copy />}
+        </Button>
+        {typeof navigator.share === "function" && (
+          <Button
+            kind="primary"
+            click={() => navigator.share({ url }).catch(() => {})}
+          >
+            分享
+            <Share2 />
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+// Whether this tab arrived here from another page of the app.
+const inApp = sessionStorage.getItem("nav") === "1";
+sessionStorage.setItem("nav", "1");
+// Goes back to the previous page; falls back to `to` when opened directly.
+export function Back({ to = "/desk", text = "返回", bare = false }) {
+  return (
+    <a
+      className={"back" + (bare ? " bare" : "")}
+      href={to}
+      aria-label={bare ? text : undefined}
+      onClick={(e) => {
+        if (!(inApp || moved) || history.length < 2) return;
+        e.preventDefault();
+        history.back();
+      }}
+    >
+      <ArrowLeft />
+      {!bare && text}
+    </a>
+  );
+}
+export function Title({
+  eyebrow,
+  children,
+}: {
+  eyebrow: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="title">
+      <span className="eyebrow">{eyebrow}</span>
+      <h1>{children}</h1>
+    </div>
+  );
+}
+
+// Asks for one line of text in the app's own dialog (not the browser's
+// prompt). Resolves to the trimmed text, or null when dismissed.
+export function ask(o: AskOptions): Promise<string | null> {
+  return new Promise((done) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const end = (text: string | null) => {
+      root.unmount();
+      host.remove();
+      done(text);
+    };
+    root.render(<Ask {...o} end={end} />);
+  });
+}
+type AskOptions = {
+  // Without a title, the hint leads the dialog on its own.
+  title?: string;
+  hint?: string;
+  value?: string;
+  placeholder?: string;
+  ok?: string;
+  max?: number;
+  // false: the question must be answered (no cancel, no Esc, no backdrop).
+  cancel?: false;
+  // A quiet way out below the buttons, such as signing in instead.
+  aside?: { text: string; href: string };
+};
+function Ask({
+  title,
+  hint,
+  value = "",
+  placeholder,
+  ok = "確定",
+  max = 30,
+  cancel,
+  aside,
+  end,
+}: AskOptions & { end: (text: string | null) => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const [text, set] = useState(value);
+  useEffect(() => box.current!.showModal(), []);
+  return (
+    <dialog
+      ref={box}
+      className="ask"
+      aria-label={title ?? hint}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (cancel !== false) end(null);
+      }}
+      // A tap on the dimmed backdrop lands on the dialog itself.
+      onClick={(e) => cancel !== false && e.target === box.current && end(null)}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) end(text.trim());
+        }}
+      >
+        {title && <h2>{title}</h2>}
+        {hint && <p className={title ? "" : "lead"}>{hint}</p>}
+        <input
+          autoFocus
+          aria-label={title ?? placeholder ?? hint}
+          value={text}
+          maxLength={max}
+          placeholder={placeholder}
+          enterKeyHint="done"
+          onChange={(e) => set(e.target.value)}
+        />
+        <div className="row">
+          {cancel !== false && (
+            <button
+              type="button"
+              className="ask-cancel"
+              onClick={() => end(null)}
+            >
+              取消
+            </button>
+          )}
+          <button type="submit" className="ask-ok" disabled={!text.trim()}>
+            {ok}
+          </button>
+        </div>
+        {aside && (
+          <a
+            className="ask-aside"
+            href={aside.href}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              end(null);
+              go(aside.href);
+            }}
+          >
+            {aside.text}
+          </a>
+        )}
+      </form>
+    </dialog>
+  );
+}
