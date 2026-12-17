@@ -20,11 +20,20 @@ function App({
   // A move inside the app draws the new view at once, then brings the
   // letters up to date in the background.
   useEffect(() => {
+    // Only the latest read counts: an older answer arriving late must not
+    // undo a change just made, such as the name given on the first visit.
+    let latest = 0;
+    const fresh = () => {
+      const n = ++latest;
+      mail<Home>("home").then(
+        (h) => n === latest && refresh(h),
+        () => {},
+      );
+    };
     const moved = () => {
       redraw((n) => n + 1);
-      mail<Home>("home").then(refresh, () => {});
+      fresh();
     };
-    const fresh = () => mail<Home>("home").then(refresh, () => {});
     addEventListener("nav", moved);
     addEventListener("refresh", fresh);
     return () => {

@@ -47,9 +47,33 @@ export function Letters({ home, out }: { home: Home; out: boolean }) {
     </>
   );
 }
+// What Supabase reports in the address after a Google round trip that failed.
+function returned() {
+  const q = new URLSearchParams(location.search + "&" + location.hash.slice(1));
+  const code = q.get("error_code") ?? q.get("error");
+  if (!code) return "";
+  history.replaceState(null, "", location.pathname);
+  if (code === "identity_already_exists")
+    return "這個 Google 帳號已經連結到另一個信箱。要找回那個信箱，請用下方「用 Google 登入」。";
+  return "Google 連結沒有完成：" + (q.get("error_description") ?? code);
+}
+// Google: a guest links it to keep this mailbox; on a new device, signing in
+// with it switches to the mailbox it was linked to before.
+async function google(link: boolean) {
+  const options = {
+    redirectTo: location.origin + (link ? "/settings" : "/desk"),
+  };
+  const { error } = link
+    ? await client!.auth.linkIdentity({ provider: "google", options })
+    : await client!.auth.signInWithOAuth({ provider: "google", options });
+  if (error) throw error;
+}
+const switching =
+  "登入舊帳號將切換身分，未保存的訪客信件可能遺失，不會自動合併。確定繼續？";
 export function Settings({ home, email }: { home: Home; email?: string }) {
   const [value, set] = useState("");
   const [notify, toggle] = useState(home.box.notify);
+  const [failed] = useState(returned);
   return (
     <>
       <Back to="/desk" text="回到書桌" bare />
@@ -58,12 +82,17 @@ export function Settings({ home, email }: { home: Home; email?: string }) {
         <h2>{email || "訪客"}</h2>
         {!email && (
           <p>
-            清除瀏覽資料或切換瀏覽器，可能會找不到訪客信件。請先綁定
-            Email，並在同一個瀏覽器完成驗證。
+            清除瀏覽資料或切換瀏覽器，可能會找不到訪客信件。連結 Google 或 Email
+            後，換裝置也能找回這個信箱。
+          </p>
+        )}
+        {failed && (
+          <p className="error" role="alert">
+            {failed}
           </p>
         )}
         {!client ? (
-          <small>本機測試模式。Email 綁定、恢復與通知需連接 Supabase。</small>
+          <small>本機測試模式。帳號連結、恢復與通知需連接 Supabase。</small>
         ) : email ? (
           <Button
             click={async () => {
@@ -75,8 +104,11 @@ export function Settings({ home, email }: { home: Home; email?: string }) {
           </Button>
         ) : (
           <>
+            <Button kind="primary" click={() => google(true)}>
+              用 Google 連結
+            </Button>
             <label>
-              Email
+              或用 Email
               <input
                 type="email"
                 value={value}
@@ -84,7 +116,6 @@ export function Settings({ home, email }: { home: Home; email?: string }) {
               />
             </label>
             <Button
-              kind="primary"
               disabled={!value.trim()}
               click={async () => {
                 const { error } = await client!.auth.updateUser(
@@ -97,34 +128,46 @@ export function Settings({ home, email }: { home: Home; email?: string }) {
                 );
               }}
             >
-              連結帳號
-            </Button>
-            <Button
-              kind="ghost"
-              disabled={!value.trim()}
-              click={async () => {
-                if (
-                  !confirm(
-                    "登入舊帳號將切換身分，未保存的訪客信件可能遺失，不會自動合併。確定繼續？",
-                  )
-                )
-                  return;
-                const { error } = await client!.auth.signInWithOtp({
-                  email: value,
-                  options: {
-                    shouldCreateUser: false,
-                    emailRedirectTo: location.origin + "/desk",
-                  },
-                });
-                if (error) throw error;
-                alert("請開啟 Email 中的登入連結");
-              }}
-            >
-              恢復已綁定信箱
+              用 Email 連結
             </Button>
           </>
         )}
       </section>
+      {client && !email && (
+        <section className="panel">
+          <h2>已經有帳號？</h2>
+          <p>
+            在其他裝置連結過的信箱，可以在這裡找回。用 Email
+            恢復時，先在上方填入 Email。
+          </p>
+          <Button
+            kind="ghost"
+            click={async () => {
+              if (confirm(switching)) await google(false);
+            }}
+          >
+            用 Google 登入
+          </Button>
+          <Button
+            kind="ghost"
+            disabled={!value.trim()}
+            click={async () => {
+              if (!confirm(switching)) return;
+              const { error } = await client!.auth.signInWithOtp({
+                email: value,
+                options: {
+                  shouldCreateUser: false,
+                  emailRedirectTo: location.origin + "/desk",
+                },
+              });
+              if (error) throw error;
+              alert("請開啟 Email 中的登入連結");
+            }}
+          >
+            用 Email 恢復
+          </Button>
+        </section>
+      )}
     </>
   );
 }

@@ -2158,3 +2158,9 @@ html.locked body {
     animation: none;
   }
 }
+
+/* A failed Google round trip, explained on the settings page. */
+.panel .error {
+  font-size: 14px;
+  color: var(--oxblood);
+}

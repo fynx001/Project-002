@@ -435,8 +435,9 @@ export function Editor({
   slug?: string;
   parent?: string;
 }) {
+  // Signed fresh each time: a nickname may differ from friend to friend.
   const [v, set] = useState<Letter>({
-    signed: home.box.name,
+    signed: "",
     addressed: to || "",
     body: "",
     title: "",
