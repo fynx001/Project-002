@@ -216,7 +216,19 @@ function Toolbar({
 // Drag down to stand it up until the cover faces you square (the cover
 // closes as it rises), a little the other ways too, never far enough to
 // see the back; let go and it settles. A tap presses the cover down.
-function Card3D({ v }: { v: Letter }) {
+// Drag to tilt, tap to poke: the style step's 3D preview, for the card
+// (whose cover lifts) and the envelope (flat). Tilting back far enough
+// lies the card's cover shut.
+function Tilt({
+  flat = false,
+  turn,
+  children,
+}: {
+  flat?: boolean;
+  // Changing it plays the preview's arrival again.
+  turn: string;
+  children: ReactNode;
+}) {
   const card = useRef<HTMLDivElement>(null);
   const from = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const tilt = (x: number, y: number, settle = false) => {
@@ -230,15 +242,19 @@ function Card3D({ v }: { v: Letter }) {
   const press = () => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = card.current!;
-    const lid = el.querySelector<HTMLElement>(".lid")!;
-    const at = (deg: number) => ({
-      transform: `translateZ(2px) rotateX(${deg}deg)`,
-    });
-    const k = Number(el.style.getPropertyValue("--lid") || 1);
-    lid.animate([at(15 * k), at(7 * k), at(16 * k), at(15 * k)], {
-      duration: 650,
-      easing: "ease-out",
-    });
+    // The card's cover gives a little under the tap; a flat envelope only
+    // gives as a whole.
+    if (!flat) {
+      const lid = el.querySelector<HTMLElement>(".lid")!;
+      const at = (deg: number) => ({
+        transform: `translateZ(2px) rotateX(${deg}deg)`,
+      });
+      const k = Number(el.style.getPropertyValue("--lid") || 1);
+      lid.animate([at(15 * k), at(7 * k), at(16 * k), at(15 * k)], {
+        duration: 650,
+        easing: "ease-out",
+      });
+    }
     el.animate(
       [{ scale: 1 }, { scale: 0.985 }, { scale: 1.004 }, { scale: 1 }],
       {
@@ -277,16 +293,23 @@ function Card3D({ v }: { v: Letter }) {
         tilt(0, 0, true);
       }}
     >
-      <div className="card3d" ref={card} key={v.design.cover ?? 0}>
-        <div
-          className="inside"
-          style={sheetOf(v.design.paper ?? usual("paper"))}
-        />
-        <div className="lid">
-          <Art card={v} front res={1.5} />
-        </div>
+      <div className={"card3d" + (flat ? " flat" : "")} ref={card} key={turn}>
+        {children}
       </div>
     </div>
+  );
+}
+function Card3D({ v }: { v: Letter }) {
+  return (
+    <Tilt turn={"c" + (v.design.cover ?? 0)}>
+      <div
+        className="inside"
+        style={sheetOf(v.design.paper ?? usual("paper"))}
+      />
+      <div className="lid">
+        <Art card={v} front res={1.5} />
+      </div>
+    </Tilt>
   );
 }
 // The flap's outline in the preview, its point softened like the canvas
@@ -799,13 +822,11 @@ export function Editor({
           {at === 0 ? (
             <Card3D v={v} />
           ) : (
-            <div className="table3d">
-              <div className="card3d flat" key={"e" + (d.envelope ?? 3)}>
-                <div className="lid">
-                  <Art card={v} env res={1.5} />
-                </div>
+            <Tilt flat turn={"e" + (d.envelope ?? 3)}>
+              <div className="lid">
+                <Art card={v} env res={1.5} />
               </div>
-            </div>
+            </Tilt>
           )}
           <section className="drawer">
             {/* The step's heading stays put while the choices scroll. */}

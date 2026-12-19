@@ -879,7 +879,7 @@ em {
   transition: transform var(--settle, 0s) var(--spring);
 }
 /* Dragged to tilt, tapped to poke: the page must not scroll or select. */
-.table3d:has(> .card3d:not(.flat)) {
+.table3d:has(> .card3d) {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
