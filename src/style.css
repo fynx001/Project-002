@@ -1039,8 +1039,8 @@ em {
   border-radius: 0;
   background: transparent;
   font: inherit;
-  font-size: calc(14 * var(--u));
-  line-height: calc(26 * var(--u));
+  font-size: calc(16 * var(--u));
+  line-height: calc(30 * var(--u));
   letter-spacing: calc(1 * var(--u));
   color: inherit;
   resize: none;
@@ -1053,7 +1053,7 @@ em {
   justify-content: flex-end;
   margin: 0;
   font: inherit;
-  font-size: calc(18 * var(--u));
+  font-size: calc(16 * var(--u));
   letter-spacing: 0;
   color: inherit;
 }

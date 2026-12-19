@@ -502,7 +502,7 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   const family = cardFont(font);
   const [padTop, padSide, padBottom] = [30 * S, 30 * S, 22 * S];
   const width = 600 - padSide * 2;
-  const line = 26 * S;
+  const line = 30 * S;
   // A little air between characters, as the sheet's letter-spacing. Where
   // the canvas has no letterSpacing (older Safari) it is added by hand.
   const track = 1 * S;
@@ -513,7 +513,7 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   };
   const measure = (t: string) =>
     c.measureText(t).width + (spaced ? 0 : Array.from(t).length * track);
-  type(14, track);
+  type(16, track);
   const rows = wrap(
     c,
     l.body.split("\n").slice(0, 101).join("\n"),
@@ -531,7 +531,7 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   c.scale(scale, scale);
   // Resizing the canvas resets its state: set the font again, or the page
   // is written in the browser's default 10px sans.
-  type(14, track);
+  type(16, track);
   const color = [green, "#343544", "#913a35", "#31548b"][ink];
   // The letter sheet: the chosen paper scaled to the page width, repeating down.
   const tex = letterArt[paper] ?? letterArt[0];
@@ -558,8 +558,8 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   });
   // Signed at the bottom right, as on the sheet, without the field's rule.
   c.textAlign = "right";
-  // The signature keeps its larger size.
-  type(18, 0);
+  // The signature: the body's size, without its tracking.
+  type(16, 0);
   c.fillText(l.signed, 600 - padSide - 2 * S, height - padBottom - sign / 2);
   c.textBaseline = "alphabetic";
 }
