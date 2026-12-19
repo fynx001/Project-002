@@ -81,11 +81,8 @@ function Stamps({
     </div>
   );
 }
-const fonts = [
-  "var(--serif)",
-  "var(--sans)",
-  'ui-monospace, "SF Mono", Menlo, monospace',
-];
+// Stored numbers stay: 0 serif, 1 sans, 2 (once monospace) now kai.
+const fonts = ["var(--card-serif)", "var(--sans)", "var(--card-kai)"];
 // Letter paper uses the same four sheets as the envelope; color shows while loading.
 const papers = ["#fbf8f3", "#e8bd85", "#f6ecd0", "#f6efe2"];
 const sheetOf = (i: number) =>
@@ -103,7 +100,7 @@ const tools = {
     items: envelopes,
     order: sheetsFirst,
   },
-  font: { name: "字體", items: ["明體", "黑體", "等寬"], order: [0, 1, 2] },
+  font: { name: "字體", items: ["明體", "黑體", "楷書"], order: [0, 1, 2] },
   ink: {
     name: "墨水",
     items: ["墨綠", "炭黑", "酒紅", "深藍"],

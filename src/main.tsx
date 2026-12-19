@@ -7,6 +7,10 @@ import { Reader, Editor } from "./letters";
 import { Letters, Account, Notify, Language, Menu, SignIn } from "./account";
 import { arrived, bringAlong } from "./google";
 import { t } from "./i18n";
+// The card's two downloadable hands, split by character range so a card
+// fetches only the pieces holding the characters it uses.
+import "@fontsource/noto-serif-tc/400.css";
+import "@fontsource/lxgw-wenkai-tc/400.css";
 import "./style.css";
 
 // Opened from the home screen, iOS sizes svh as if Safari's toolbars were

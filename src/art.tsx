@@ -295,6 +295,12 @@ function wrap(c: C, s: string, width: number) {
   }
   return out;
 }
+// The CSS font stack for a card's font choice (see --card-serif, --card-kai).
+function cardFont(font: number) {
+  const css = getComputedStyle(document.documentElement);
+  const name = ["--card-serif", "--sans", "--card-kai"][font] ?? "--sans";
+  return css.getPropertyValue(name).trim() || "sans-serif";
+}
 function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   const { rect, path } = brush(c);
   const { envelope = 3, mark = 3, font = 0, ink = 1, paper = 0 } = l.design;
@@ -344,12 +350,7 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   // The page is the writing sheet itself, scaled up: every size below is the
   // editor's (a 350-wide 5:7 sheet) times S, so what was written is what is sent.
   const S = 600 / PAGE_WIDTH;
-  const css = getComputedStyle(document.documentElement);
-  const family = [
-    css.getPropertyValue("--serif").trim() || "serif",
-    css.getPropertyValue("--sans").trim() || "sans-serif",
-    'ui-monospace, "SF Mono", Menlo, monospace',
-  ][font];
+  const family = cardFont(font);
   const [padTop, padSide, padBottom] = [30 * S, 26 * S, 22 * S];
   const width = 600 - padSide * 2;
   const line = 34 * S;
@@ -552,6 +553,7 @@ export function Art({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, loaded] = useState(0);
+  const fetched = useRef("");
   useLayoutEffect(() => {
     const el = ref.current!,
       c = el.getContext("2d")!;
@@ -566,8 +568,27 @@ export function Art({
         ].filter((img) => !img.complete)
       : [];
     late.forEach((img) => img.addEventListener("load", again));
-    const wait = () =>
+    // A canvas keeps what it was drawn with: fetch the font pieces this
+    // card's words need, then draw the page again in its own hand.
+    let live = true;
+    if (card && !env && !front && !box) {
+      const spec = "31px " + cardFont(card.design.font ?? 0);
+      const text = card.body + card.signed;
+      if (
+        !document.fonts.check(spec, text) &&
+        fetched.current !== spec + text
+      ) {
+        fetched.current = spec + text;
+        document.fonts
+          .load(spec, text)
+          .then(() => live && again())
+          .catch(() => {});
+      }
+    }
+    const wait = () => {
+      live = false;
       late.forEach((img) => img.removeEventListener("load", again));
+    };
     if (front && card) {
       el.width = 600 * res;
       el.height = 380 * res;

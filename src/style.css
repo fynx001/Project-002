@@ -14,6 +14,11 @@
   --sans:
     -apple-system, "SF Pro Text", "PingFang TC", "Noto Sans TC", system-ui,
     sans-serif;
+  /* The card's fonts: a character either lacks falls back to PingFang. */
+  --card-serif:
+    "Noto Serif TC", -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+  --card-kai:
+    "LXGW WenKai TC", -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
   --paper: #f7f2e8;
   --ink: #1c2522;
   --muted: #525956;
