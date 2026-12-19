@@ -112,15 +112,17 @@ body::before {
     linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
     url("./assets/desk-snow.webp") center / cover no-repeat #9fa3ac;
 }
-.desk-mode .logo {
-  color: #f3e6cf;
-  /* The fine script needs a little lift off the pale painted sky. */
-  text-shadow: 0 1px 3px rgba(21, 35, 32, 0.55);
+/* The fine script needs a little lift off the pale painted sky; the red Me
+   a faint light edge. */
+.desk-mode .logo .mark img:first-child {
+  filter: drop-shadow(0 1px 1.5px rgba(21, 35, 32, 0.6));
 }
-/* Deep red Me, the same berry as the main button. */
-.desk-mode .logo i {
-  color: var(--berry);
-  text-shadow: 0 1px 2px rgba(255, 250, 242, 0.35);
+.desk-mode .logo .mark img:last-child {
+  filter: drop-shadow(0 1px 1px rgba(255, 250, 242, 0.35));
+}
+/* On paper the ivory script would vanish: it goes dark there. */
+.paper-mode .logo .mark img:first-child {
+  filter: brightness(0.3);
 }
 /* ---------- base ---------- */
 /* The top inset everything clears. Opened from the home screen, iOS lays a
@@ -157,18 +159,28 @@ a {
   text-decoration: none;
   justify-content: center;
 }
-.logo {
-  font:
-    400 33px/1 "Parisienne",
-    var(--serif);
-  color: var(--pine);
-  gap: 0;
+/* The wordmark is two pictures sized from the font size: Merry is 1em tall,
+   and Me sits on Merry's baseline (two thirds of the way down). */
+.mark {
+  display: flex;
+  align-items: flex-start;
+  line-height: 0;
 }
-.logo i {
-  margin-left: 3px;
-  font: italic 700 25px/1 var(--serif);
-  letter-spacing: -0.02em;
-  color: var(--oxblood);
+.mark img {
+  display: block;
+  height: 1em;
+  width: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.mark img:last-child {
+  height: 0.55em;
+  margin: 0.135em 0 0 -0.04em;
+}
+.logo {
+  font-size: 30px;
+  gap: 0;
 }
 main,
 .opened,
@@ -1811,15 +1823,7 @@ html.locked body {
   text-align: center;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
-  font:
-    400 27px/1 "Parisienne",
-    var(--serif);
-  color: #f3e6cf;
-}
-.drawer-foot i {
-  margin-left: 2px;
-  font: italic 700 20px/1 var(--serif);
-  color: var(--berry);
+  font-size: 24.5px;
 }
 /* Empty desk: message sits in the middle of the screen. */
 .desk > .empty {

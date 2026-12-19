@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { Send, Copy, ArrowLeft, Check } from "lucide-react";
 import { type Design } from "./api";
 import { t, locale } from "./i18n";
+import merry from "./assets/logo-merry.png";
+import me from "./assets/logo-me.png";
 export let [, route = "desk", key] = location.pathname.split("/");
 // Switch pages without reloading, so the tab bar stays put.
 export function parse() {
@@ -515,5 +517,15 @@ function Ask({
         )}
       </form>
     </dialog>
+  );
+}
+// The MerryMe wordmark: the hand-drawn Merry and the serif Me, as pictures
+// sized by the line they sit in (see .mark in the stylesheet).
+export function Wordmark() {
+  return (
+    <span className="mark">
+      <img src={merry} alt="Merry" draggable={false} />
+      <img src={me} alt="Me" draggable={false} />
+    </span>
   );
 }

@@ -14,7 +14,7 @@ import {
   CircleHelp,
 } from "lucide-react";
 import { type Box, type Home } from "./api";
-import { Button, Title, date, say } from "./ui";
+import { Button, Title, Wordmark, date, say } from "./ui";
 import { rename, Envelopes } from "./mailbox";
 import { google, GoogleMark, returned, signOut } from "./google";
 import { t, lang, langs, setLang, type Lang } from "./i18n";
@@ -470,7 +470,7 @@ export function Menu({
           aria-label={t("回到主頁")}
           onClick={shut}
         >
-          Merry<i>Me</i>
+          <Wordmark />
         </a>
       </aside>
     </>

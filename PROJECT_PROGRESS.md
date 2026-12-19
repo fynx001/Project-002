@@ -4,6 +4,8 @@
 
 ## 已完成
 
+- [x] 2026-12-19 主畫面圖示換成使用者提供的雪地紅信箱水彩（含松鼠）：public/apple-touch-icon.png 180、icon-192、icon-512（manifest 的 any 與 maskable 共用 512）由原圖 1254² 縮製；index.html 與 manifest 的圖示網址加 ?v=2，避免新加入時拿到快取的舊圖。推播通知的小圖示（sw.js 用 icon-192）也跟著換。已加到 iPhone 主畫面的舊圖示不會自動更新，需移除後重新加入；Android Chrome 會在之後檢查 manifest 時自行更新（可能數天）。尚未實機確認。
+- [x] 2026-12-19 Logo 換成使用者提供的圖（src/assets/logo-merry.png、logo-me.png）：Merry 原圖周圍有半透明白色雜點，以透明度與純白篩掉後裁邊；兩張都縮成 120px 高。共用 Wordmark 元件用在頁首與側邊欄底部，以 em 決定大小，Me 對齊 Merry 基線，依使用者要求再往左靠 0.14em（y 的尾巴剛好碰到 M 前）。頁首寬約 120×30（原本約 120×30）。本機 390 寬截圖確認頁首與側邊欄；npm test 6/6、browser.mjs 通過。
 - [x] 2026-12-19 Google 選帳號畫面原本顯示「繼續使用 hmktktkakciassfigicv.supabase.co」。新增直接向 Google 登入：建置變數 VITE_GOOGLE_CLIENT_ID 有值時，網站自己導去 Google（response_type=id_token、nonce 以 SHA-256 傳給 Google、state 防偽造），回到 /google 後以 signInWithIdToken 交給 Supabase，再回原頁；拒絕或失敗時把原因帶回原頁，登入頁照舊顯示。沒有這個變數就走原本的 Supabase 轉跳（還原只要刪掉變數再重新建置）。本機以 Playwright 模擬 Google 與 Supabase（https 假網域）：Google 收到正確 client_id、redirect_uri https://app.test/google、nonce 雜湊相符；登入後 carry → merge 照常執行並回到 /settings；access_denied 回到 /settings 顯示「Google 登入沒有完成：access_denied」。npm test 6/6、browser.mjs 通過。待使用者在 Google Cloud 加重新導向 URI、在 Cloudflare 加建置變數後，正式站實測（含 IG、LINE 內建瀏覽器）。
 - [x] 2026-12-19 加到主畫面時，畫面偶爾縮在上半部（主頁、書寫、寄出步驟下半空白）：鍵盤收起途中或從背景回來時量到的視窗高度偏短，之後就一直沿用。改為同一寬度下保留量過的最大高度，寬度改變（轉向）才重量；另在 pageshow、回到前景、visualViewport 改變時重量。本機以 Playwright 模擬 standalone：844 → 500 → 844 皆維持 844px，轉橫為 390px。npm test 6/6、browser.mjs 通過；iPhone 實機待確認。
 - [x] 2026-12-19 登入頁說明換成使用者挑的「登入後，之前寫過、收過的卡片都會一起留著。」英日同步。

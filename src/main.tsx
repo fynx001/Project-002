@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { identity, mail, type Home, type Card, type Box } from "./api";
-import { route, key, parse, Back, HomeLink, started } from "./ui";
+import { route, key, parse, Back, HomeLink, started, Wordmark } from "./ui";
 import { Mailroom, LinkPill } from "./mailbox";
 import { Reader, Editor } from "./letters";
 import {
@@ -188,7 +188,7 @@ function App({
           <Back to="/desk" text="返回" bare />
         ) : (
           <a className="logo" href="/desk">
-            Merry<i>Me</i>
+            <Wordmark />
           </a>
         )}
         {!focused && (
