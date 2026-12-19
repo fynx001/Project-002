@@ -1804,8 +1804,13 @@ html.locked body {
   margin-left: 0;
 }
 .drawer-foot {
+  display: block;
+  align-self: center;
   margin-top: auto;
+  padding: 8px 12px;
   text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
   font:
     400 27px/1 "Parisienne",
     var(--serif);

@@ -758,7 +758,7 @@ export function Editor({
             href={location.pathname}
             onClick={(e) => {
               e.preventDefault();
-              history.replaceState({ letter: v }, "");
+              history.replaceState({ ...history.state, letter: v }, "");
               finish(undefined);
               goto(2);
             }}
@@ -1003,7 +1003,10 @@ export function Editor({
                 slug,
                 parent,
               });
-              history.replaceState({ done: sent, letter: v }, "");
+              history.replaceState(
+                { ...history.state, done: sent, letter: v },
+                "",
+              );
               localStorage.removeItem(draftKey);
               finish(sent);
               scrollTo(0, 0);

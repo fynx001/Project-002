@@ -12,13 +12,22 @@ export function parse() {
 // page or flash between screens. Links from outside (/u, /c) and other
 // sites still load in full, since those pages fetch their own data first.
 const whole = (path: string) => /^\/(u|c)\//.test(path);
-let moved = false; // whether this document has moved between views
+// Each history entry the app opens itself is marked, so the back arrow
+// steps back only onto a page of the app, never onto Google's sign-in or
+// another site that came before.
+const leaving = () => sessionStorage.setItem("fromApp", "1");
+if (sessionStorage.getItem("fromApp")) {
+  sessionStorage.removeItem("fromApp");
+  history.replaceState({ ...history.state, fromApp: true }, "");
+}
 export function go(url: string) {
   const u = new URL(url, location.href);
-  if (u.origin !== location.origin || whole(u.pathname))
+  if (u.origin !== location.origin) return location.assign(url);
+  if (whole(u.pathname)) {
+    leaving();
     return location.assign(url);
-  history.pushState(null, "", u.pathname + u.search + u.hash);
-  moved = true;
+  }
+  history.pushState({ fromApp: true }, "", u.pathname + u.search + u.hash);
   view();
   scrollTo(0, 0);
 }
@@ -35,7 +44,8 @@ document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest?.("a[href]") as HTMLAnchorElement;
   if (!a || a.target || a.hasAttribute("download")) return;
   const u = new URL(a.href);
-  if (u.origin !== location.origin || whole(u.pathname)) return;
+  if (u.origin !== location.origin) return;
+  if (whole(u.pathname)) return leaving();
   e.preventDefault();
   go(u.href);
 });
@@ -169,10 +179,8 @@ export function Share({ path }: { path: string }) {
     </div>
   );
 }
-// Whether this tab arrived here from another page of the app.
-const inApp = sessionStorage.getItem("nav") === "1";
-sessionStorage.setItem("nav", "1");
-// Goes back to the previous page; falls back to `to` when opened directly.
+// Goes back to the previous page of the app; falls back to `to` when this
+// page was opened directly or after another site (such as Google's).
 export function Back({ to = "/desk", text = "返回", bare = false }) {
   return (
     <a
@@ -180,7 +188,7 @@ export function Back({ to = "/desk", text = "返回", bare = false }) {
       href={to}
       aria-label={bare ? t(text) : undefined}
       onClick={(e) => {
-        if (!(inApp || moved) || history.length < 2) return;
+        if (!history.state?.fromApp) return;
         e.preventDefault();
         history.back();
       }}

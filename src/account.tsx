@@ -463,9 +463,15 @@ export function Menu({
             </a>
           ))}
         </nav>
-        <p className="drawer-foot">
+        {/* The way home from anywhere, whatever the arrows do. */}
+        <a
+          className="drawer-foot"
+          href="/desk"
+          aria-label={t("回到主頁")}
+          onClick={shut}
+        >
           Merry<i>Me</i>
-        </p>
+        </a>
       </aside>
     </>
   );
