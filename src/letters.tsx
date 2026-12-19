@@ -21,7 +21,17 @@ import {
   PenLine,
 } from "lucide-react";
 import { mail, signedIn, type Home, type Card, type Letter } from "./api";
-import { Art, cardFonts, download, paperTextures, letterTextures } from "./art";
+import {
+  Art,
+  cardFonts,
+  download,
+  FLAP,
+  MOUTH,
+  letterTextures,
+  paperTextures,
+  softPolygon,
+  TIP_R,
+} from "./art";
 import {
   route,
   key,
@@ -279,6 +289,21 @@ function Card3D({ v }: { v: Letter }) {
     </div>
   );
 }
+// The flap's outline in the preview, its point softened like the canvas
+// envelope's; the inside is the same shape turned over on the hinge.
+const mouth = softPolygon(
+  [...MOUTH, [600, 360], [0, 360]],
+  [0, TIP_R, 0, 0, 0],
+  600,
+  360,
+);
+const flapFace = softPolygon(FLAP, [0, TIP_R, 0], 600, 360);
+const flapInside = softPolygon(
+  FLAP.map(([x, y]) => [x, 360 - y] as [number, number]),
+  [0, TIP_R, 0],
+  600,
+  360,
+);
 // Preview as a little ceremony: the flap lifts, the card slides out of the
 // pocket, the envelope falls away and the card opens to the whole letter.
 // Tap to skip; reduced motion just fades the letter in.
@@ -299,12 +324,12 @@ function Unseal({
   useLayoutEffect(() => {
     const root = stage.current!;
     const $ = (c: string) => root.querySelector<HTMLElement>(c)!;
-    const [env, flap, slip, page, cover] = [
+    const [env, flap, slip, page, fold] = [
       ".env",
       ".flap",
       ".slip",
       ".card-inner",
-      ".card-cover",
+      ".card-fold",
     ].map($);
     // On the send step the stage is a fixed window that scrolls (CSS sets
     // its overflow); elsewhere it simply grows with the letter.
@@ -319,12 +344,23 @@ function Unseal({
       : "";
     const W = root.clientWidth;
     const H = page.offsetHeight;
-    const lidH = (W * 380) / 600;
+    // The card is folded across the middle of its 5:7 page: the top half
+    // lies folded down over the bottom half, its back the cover.
+    const lidH = (W * 420) / 600;
+    const F = lidH;
+    // What shows of the page while folded: the band under the fold.
+    // While folded the card has four round corners, like its cover; once
+    // the cover stands edge-on, the band is square along the fold, so the
+    // halves meet without a notch at the sides.
+    const band = (r: string) =>
+      `inset(${F}px 0 ${Math.max(0, H - 2 * F)}px 0 round ${r})`;
+    const shut = band("6px");
+    const seam = band("0 0 6px 6px");
     const ew = W * 0.84;
     // The envelope's top edge leaves room above for the open flap, and
     // rises on a short window so the whole envelope still shows.
     const top = Math.max(W * 0.45, Math.min(W * 0.62, Hv - ew * 0.6 - 8));
-    const k = 0.78; // card scale while inside the envelope
+    const k = 0.72; // card scale while inside the envelope
     const inX = (W - W * k) / 2;
     const inY = top + (ew * 0.6 - lidH * k) / 2;
     const anims: Animation[] = [];
@@ -355,7 +391,7 @@ function Unseal({
     root.style.minHeight = room + "px";
     const rest = `translate(0px, ${Math.max(0, (room - H) / 2)}px) scale(1)`;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      env.style.visibility = cover.style.visibility = "hidden";
+      env.style.visibility = fold.style.visibility = "hidden";
       play(
         slip,
         [
@@ -368,14 +404,15 @@ function Unseal({
       );
       return () => anims.forEach((a) => a.cancel());
     }
-    env.style.visibility = cover.style.visibility = "";
+    env.style.visibility = fold.style.visibility = "";
     env.style.display = "";
-    const inside = `translate(${inX}px, ${inY}px) scale(${k})`;
+    // The folded card is the page's band under the fold, so while folded
+    // the page sits a fold's height higher than the card that shows.
+    const inside = `translate(${inX}px, ${inY - F * k}px) scale(${k})`;
     // Clear of the envelope's mouth entirely, so the card can come back
     // down in front of the pocket instead of passing through it.
-    const out = `translate(${inX}px, ${top - lidH * k - W * 0.03}px) scale(${k})`;
-    // Where the card opens: full size, over where the envelope was.
-    const mid = `translate(0px, ${top + (ew * 0.6 - lidH) / 2}px) scale(1)`;
+    const out = `translate(${inX}px, ${top - lidH * k - W * 0.03 - F * k}px) scale(${k})`;
+    const pocket = env.querySelector(".env-pocket canvas") as HTMLElement;
     // 1. The flap lifts on its hinge, then tucks behind the card.
     play(
       flap.firstElementChild as HTMLElement,
@@ -386,13 +423,22 @@ function Unseal({
       450,
       700,
     );
+    // Once the flap stands up, the envelope's top corners go square, so the
+    // open flap meets them without a gap (closed, they stay rounded).
+    for (const el of [env.firstElementChild, pocket] as HTMLElement[])
+      play(
+        el,
+        [{ borderRadius: "4px" }, { borderRadius: "0 0 4px 4px" }],
+        800,
+        1,
+      );
     const swaps = [
       at(800, () => (flap.style.zIndex = "2")),
       at(1950, () => (slip.style.zIndex = "6")),
     ];
     // 2. The card slides all the way out of the pocket, 3. comes forward
-    // and down to the middle while the envelope drops away, then, once the
-    // cover has opened, 4. rises to its place as the page unfolds.
+    // and down to where the page will rest while the envelope drops away,
+    // then 4. unfolds there like a folded sheet.
     const T = 4200;
     const f = (ms: number) => ms / T;
     // Up and back down share one gentle curve and one pace (the two legs
@@ -404,12 +450,7 @@ function Unseal({
         { transform: inside, offset: 0 },
         { transform: inside, offset: f(1150), easing: glide },
         { transform: out, offset: f(1950), easing: glide },
-        { transform: mid, offset: f(2750) },
-        {
-          transform: mid,
-          offset: f(3250),
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        },
+        { transform: rest, offset: f(2750) },
         { transform: rest, offset: 1 },
       ],
       0,
@@ -436,29 +477,51 @@ function Unseal({
     Promise.all(drops.map((a) => a.finished))
       .then(() => (env.style.display = "none"))
       .catch(() => {});
-    // The cover opens upward on its top edge and leaves the inside page.
-    // Turning and fading are split across two elements: fading the turning
-    // element itself would flatten it and show the art through its back.
+    // The folded-down part swings up on the fold and lies flat above it:
+    // its inside is the top of the page, so the two halves meet as one
+    // sheet. Then the real page takes over under it, and a longer letter
+    // unrolls below.
+    const rotor = fold.firstElementChild as HTMLElement;
     play(
-      cover.firstElementChild as HTMLElement,
+      rotor,
       [
-        { transform: "perspective(1200px) rotateX(0deg)" },
-        { transform: "perspective(1200px) rotateX(170deg)" },
+        { transform: "perspective(1400px) rotateX(-180deg)" },
+        { transform: "perspective(1400px) rotateX(0deg)" },
       ],
-      2800,
-      950,
+      2850,
+      1000,
       "cubic-bezier(0.45, 0, 0.25, 1)",
     );
-    play(cover, [{ opacity: 1 }, { opacity: 0 }], 3100, 400, "ease-in");
+    play(fold, [{ opacity: 1 }, { opacity: 0 }], 3850, 1);
+    // Edge-on (90 degrees, about 390ms into the swing on its curve) the
+    // cover gives way to the page's top: before then nothing of the inside
+    // shows, even where a browser draws a back face it should hide.
+    const edgeOn = 3240;
+    const [inner, outer] = [...rotor.children] as HTMLElement[];
+    play(inner, [{ opacity: 0 }, { opacity: 1 }], edgeOn, 1);
+    play(outer, [{ opacity: 1 }, { opacity: 0 }], edgeOn, 1);
+    const opened = 3850;
+    // A letter longer than the page unrolls below once the card is open.
+    const below = Math.max(0, H - 2 * F);
+    const D = below ? T + 500 : T;
+    const g = (ms: number) => ms / D;
     play(
       page,
       [
-        { clipPath: `inset(0 0 ${H - lidH}px 0 round 6px)` },
-        { clipPath: "inset(0 0 0 0 round 6px)" },
+        { clipPath: shut, offset: 0 },
+        { clipPath: shut, offset: g(edgeOn - 1) },
+        { clipPath: seam, offset: g(edgeOn) },
+        { clipPath: seam, offset: g(opened - 1) },
+        {
+          clipPath: `inset(0 0 ${below}px 0 round 6px)`,
+          offset: g(opened),
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        },
+        { clipPath: "inset(0 0 0 0 round 6px)", offset: 1 },
       ],
-      3250,
-      950,
-      "cubic-bezier(0.22, 1, 0.36, 1)",
+      0,
+      D,
+      "linear",
     );
     return () => {
       swaps.forEach((f) => f());
@@ -477,35 +540,41 @@ function Unseal({
               className="env-back"
               style={{ backgroundImage: `url(${paperTextures[envelope]})` }}
             />
-            <div className="env-pocket">
+            <div className="env-pocket" style={{ clipPath: mouth }}>
               <Art card={v} env open res={1.5} />
             </div>
             <div className="flap">
               <div className="flap-rotor">
-                <div className="flap-face">
+                <div className="flap-face" style={{ clipPath: flapFace }}>
                   <Art card={v} env res={1.5} />
                 </div>
                 <div
                   className="flap-inside"
-                  style={{ backgroundImage: `url(${paperTextures[envelope]})` }}
+                  style={{
+                    backgroundImage: `url(${paperTextures[envelope]})`,
+                    clipPath: flapInside,
+                  }}
                 />
               </div>
             </div>
           </div>
-          {/* A folded card: the inside page, and the cover lying on it. */}
+          {/* A folded card: the page, its top folded down over it. */}
           <div className="slip">
             <div className="card-inner">
               <Art card={v} id={id} />
               {/* On the page, but outside its canvas: never in a download. */}
               {menu}
             </div>
-            <div className="card-cover">
-              <div className="cover-rotor">
-                <Art card={v} front res={1.5} />
-                <div
-                  className="cover-back"
-                  style={sheetOf(v.design.paper ?? usual("paper"))}
-                />
+            {/* The top of the page folded down over the rest: its inside
+                is the page itself, its outside the cover. */}
+            <div className="card-fold">
+              <div className="fold-rotor">
+                <div className="fold-inside">
+                  <Art card={v} />
+                </div>
+                <div className="fold-cover">
+                  <Art card={v} front coverH={420} res={1.5} />
+                </div>
               </div>
             </div>
           </div>

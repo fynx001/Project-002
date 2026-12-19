@@ -85,6 +85,65 @@ const load = (src: string) => {
 const coverArt = [tree, dog, cat, gingerbread, nutcracker, snowman].map(load);
 // Envelope papers: plain, kraft, laid, cotton. Colours stand in until loaded.
 // The editor's sheet width the letter page is laid out against.
+// Envelopes are paper: every corner, the flap's point included, softened a
+// little. soft() turns a polygon (600-wide card units) into one whose
+// corners are eased by the given radii, as a canvas path or a CSS polygon().
+export const ENV_R = 8; // the envelope's own corners
+export const TIP_R = 16; // the flap's point
+type Pt = [number, number];
+function eased(pts: Pt[], radii: number[], closed = true) {
+  const out: { at: Pt; ctl?: Pt; end?: Pt }[] = [];
+  pts.forEach((p, i) => {
+    const r = radii[i] ?? 0;
+    const a = pts[(i - 1 + pts.length) % pts.length];
+    const b = pts[(i + 1) % pts.length];
+    if (!r || (!closed && (i === 0 || i === pts.length - 1))) {
+      out.push({ at: p });
+      return;
+    }
+    const u = (q: Pt): Pt => {
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      return [(q[0] - p[0]) / d, (q[1] - p[1]) / d];
+    };
+    const [u1, u2] = [u(a), u(b)];
+    const half = Math.acos(u1[0] * u2[0] + u1[1] * u2[1]) / 2;
+    const d = r / Math.tan(half);
+    out.push({
+      at: [p[0] + u1[0] * d, p[1] + u1[1] * d],
+      ctl: p,
+      end: [p[0] + u2[0] * d, p[1] + u2[1] * d],
+    });
+  });
+  return out;
+}
+export function soft(pts: Pt[], radii: number[], closed = true) {
+  const path = new Path2D();
+  eased(pts, radii, closed).forEach(({ at, ctl, end }, i) => {
+    if (i) path.lineTo(...at);
+    else path.moveTo(...at);
+    if (ctl && end) path.quadraticCurveTo(...ctl, ...end);
+  });
+  if (closed) path.closePath();
+  return path;
+}
+// The same shape as a CSS polygon() over a box w x h units.
+export function softPolygon(pts: Pt[], radii: number[], w: number, h: number) {
+  const list: Pt[] = [];
+  for (const { at, ctl, end } of eased(pts, radii)) {
+    if (!ctl || !end) {
+      list.push(at);
+      continue;
+    }
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      const m = (i: 0 | 1) =>
+        (1 - t) ** 2 * at[i] + 2 * (1 - t) * t * ctl[i] + t ** 2 * end[i];
+      list.push([m(0), m(1)]);
+    }
+  }
+  const pc = (v: number, of: number) => +((v / of) * 100).toFixed(2) + "%";
+  return `polygon(${list.map(([x, y]) => pc(x, w) + " " + pc(y, h)).join(", ")})`;
+}
 export const PAGE_WIDTH = 350;
 export const paperTextures = [plain, kraft, laid, cotton];
 const paperArt = paperTextures.map(load);
@@ -373,6 +432,18 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
       return;
     }
     let fill: string | CanvasPattern = paperColors[envelope] ?? paperColors[0];
+    c.save();
+    c.clip(
+      soft(
+        [
+          [0, 0],
+          [600, 0],
+          [600, 360],
+          [0, 360],
+        ],
+        [ENV_R, ENV_R, ENV_R, ENV_R],
+      ),
+    );
     if (tex.naturalWidth) {
       const w = tex.naturalWidth;
       c.drawImage(tex, 0, 0, w, w * 0.6, 0, 0, 600, 360);
@@ -391,9 +462,10 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
     // An opened envelope's pocket: the flap is drawn separately.
     if (open) {
       postmark(c, mark, (l as Letter & { sent?: string }).sent);
+      c.restore();
       return;
     }
-    const flap = new Path2D("M0 0L300 228L600 0Z");
+    const flap = soft(FLAP, [0, TIP_R, 0]);
     c.save();
     c.shadowColor = "rgba(70, 45, 20, 0.22)";
     c.shadowBlur = 14;
@@ -403,8 +475,11 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
     c.restore();
     c.fillStyle = "#ffffff1c";
     c.fill(flap);
-    path("M0 0L300 228L600 0", "#5b3d2238", 1);
+    c.strokeStyle = "#5b3d2238";
+    c.lineWidth = 1;
+    c.stroke(soft(FLAP, [0, TIP_R, 0], false));
     postmark(c, mark, (l as Letter & { sent?: string }).sent);
+    c.restore();
     return;
   }
   // The page is the writing sheet itself, scaled up: every size below is the
@@ -506,15 +581,18 @@ function postmark(c: C, mark: number, sent?: string) {
   c.restore();
 }
 // The card's front cover, cropped from the middle to fill a band of height h.
+// The cover art filling a 600-wide, h-tall face, trimmed evenly from
+// whichever sides are too long (the art is drawn at 600:380).
 function face(c: C, cover: number, h: number) {
   const img = coverArt[cover] ?? coverArt[0];
   if (!img.naturalWidth) return;
-  const sh = (img.naturalWidth * h) / 600;
+  const s = Math.max(600 / img.naturalWidth, h / img.naturalHeight);
+  const [sw, sh] = [600 / s, h / s];
   c.drawImage(
     img,
-    0,
+    (img.naturalWidth - sw) / 2,
     (img.naturalHeight - sh) / 2,
-    img.naturalWidth,
+    sw,
     sh,
     0,
     0,
@@ -527,6 +605,18 @@ function face(c: C, cover: number, h: number) {
 // the envelope, and the pocket in front with its V-shaped mouth. Some cards
 // sit pulled partway out, as a reader leaves them.
 const OPEN_LIFT = 228;
+// The closed flap: its base along the top, its point 228 down.
+// The open pocket's V-shaped mouth.
+export const MOUTH: Pt[] = [
+  [0, 0],
+  [300, 165.6],
+  [600, 0],
+];
+export const FLAP: Pt[] = [
+  [0, 0],
+  [300, 228],
+  [600, 0],
+];
 function opened(
   c: C,
   tex: HTMLImageElement,
@@ -546,15 +636,37 @@ function opened(
   c.translate(0, OPEN_LIFT);
   // The flap's inside, standing up from the hinge.
   c.save();
-  c.clip(new Path2D(`M0 0L300 ${-OPEN_LIFT}L600 0Z`));
+  c.clip(
+    soft(
+      [
+        [0, 0],
+        [300, -OPEN_LIFT],
+        [600, 0],
+      ],
+      [0, TIP_R, 0],
+    ),
+  );
   rect(0, -OPEN_LIFT, 600, OPEN_LIFT, base);
   paper(flapTex.naturalWidth ? flapTex : tex, -OPEN_LIFT);
   rect(0, -OPEN_LIFT, 600, OPEN_LIFT, inside);
   c.restore();
-  // The envelope's back, seen through the mouth.
+  // The envelope's back, seen through the mouth: square along the hinge,
+  // where the flap stands, rounded below.
+  const body = soft(
+    [
+      [0, 0],
+      [600, 0],
+      [600, 360],
+      [0, 360],
+    ],
+    [0, 0, ENV_R, ENV_R],
+  );
+  c.save();
+  c.clip(body);
   rect(0, 0, 600, 360, base);
   paper(tex, 0);
   rect(0, 0, 600, 360, inside);
+  c.restore();
   // The card's cover inside, at the size the preview tucks it in.
   const id = (l as Letter & { id?: string }).id ?? "";
   const out = parseInt(id.slice(-2), 16) % 3 === 0 ? 120 : 0;
@@ -579,11 +691,13 @@ function opened(
   c.shadowColor = "rgba(70, 45, 20, 0.22)";
   c.shadowBlur = 10;
   c.shadowOffsetY = -2;
-  c.clip(new Path2D("M0 0L300 165.6L600 0V360H0Z"));
+  c.clip(soft([...MOUTH, [600, 360], [0, 360]], [0, TIP_R, 0, ENV_R, ENV_R]));
   rect(0, 0, 600, 360, base);
   paper(tex, 0);
   c.restore();
-  path("M0 0L300 165.6L600 0", "#5b3d2230", 1);
+  c.strokeStyle = "#5b3d2230";
+  c.lineWidth = 1;
+  c.stroke(soft(MOUTH, [0, TIP_R, 0], false));
   path("M0 360L216 164M600 360L384 164", "#5b3d2230", 1.5);
   postmark(c, mark, (l as Letter & { sent?: string }).sent);
   c.restore();
@@ -598,8 +712,11 @@ export function Art({
   open = false,
   read = false,
   res = 2,
+  coverH = 380,
   id,
 }: {
+  // Height of a front cover's face, on a 600 width.
+  coverH?: number;
   open?: boolean;
   read?: boolean;
   front?: boolean;
@@ -648,9 +765,9 @@ export function Art({
     };
     if (front && card) {
       el.width = 600 * res;
-      el.height = 380 * res;
+      el.height = coverH * res;
       c.scale(res, res);
-      face(c, card.design.cover ?? 0, 380);
+      face(c, card.design.cover ?? 0, coverH);
       return wait;
     }
     if (bare && box) {
@@ -681,7 +798,7 @@ export function Art({
       } else landscape(c, box);
     } else if (card) letter(c, card, env, open, read);
     return wait;
-  }, [box, card, story, env, bare, front, open, read, res, ready]);
+  }, [box, card, story, env, bare, front, open, read, res, coverH, ready]);
   return (
     <canvas
       hidden={story}
