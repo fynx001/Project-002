@@ -894,7 +894,15 @@ function hold(url: string) {
   img.alt = t("卡片");
   const tip = document.createElement("p");
   tip.textContent = t("長按圖片即可儲存");
-  sheet.append(img, tip);
+  // A plain way out, as well as a tap anywhere but the picture: a tall
+  // card can leave little of the dark around it to tap.
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "hold-close";
+  close.setAttribute("aria-label", t("關閉"));
+  close.innerHTML =
+    '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  sheet.append(close, img, tip);
   sheet.onclick = (e) => e.target !== img && sheet.remove();
   document.body.append(sheet);
 }

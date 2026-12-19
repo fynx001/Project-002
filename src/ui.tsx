@@ -20,9 +20,16 @@ if (sessionStorage.getItem("fromApp")) {
   sessionStorage.removeItem("fromApp");
   history.replaceState({ ...history.state, fromApp: true }, "");
 }
+// Whether the app is on screen to draw a new view. Until it is (or when it
+// could not start, as on the "can't open" page of an expired link), a move
+// loads the page in full instead of only changing the address.
+let live = false;
+export const started = () => {
+  live = true;
+};
 export function go(url: string) {
   const u = new URL(url, location.href);
-  if (u.origin !== location.origin) return location.assign(url);
+  if (u.origin !== location.origin || !live) return location.assign(url);
   if (whole(u.pathname)) {
     leaving();
     return location.assign(url);
@@ -44,7 +51,7 @@ document.addEventListener("click", (e) => {
   const a = (e.target as Element).closest?.("a[href]") as HTMLAnchorElement;
   if (!a || a.target || a.hasAttribute("download")) return;
   const u = new URL(a.href);
-  if (u.origin !== location.origin) return;
+  if (u.origin !== location.origin || !live) return;
   if (whole(u.pathname)) return leaving();
   e.preventDefault();
   go(u.href);

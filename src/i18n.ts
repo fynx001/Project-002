@@ -281,6 +281,7 @@ const words: Record<string, [string, string]> = {
   "正在開啟信箱…": ["Opening your mailbox…", "メールボックスを開いています…"],
   無法開啟: ["Couldn't open", "開けませんでした"],
   回到主頁: ["Back to home", "ホームに戻る"],
+  關閉: ["Close", "閉じる"],
   "卡片準備好了！": ["Your card is ready!", "カードの準備ができました！"],
   持有連結的人可以查看並收藏卡片: [
     "Anyone with the link can open and keep this card",

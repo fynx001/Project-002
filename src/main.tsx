@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { identity, mail, type Home, type Card, type Box } from "./api";
-import { route, key, parse, Back, HomeLink } from "./ui";
+import { route, key, parse, Back, HomeLink, started } from "./ui";
 import { Mailroom, LinkPill } from "./mailbox";
 import { Reader, Editor } from "./letters";
 import {
@@ -73,6 +73,7 @@ function App({
   // A move inside the app draws the new view at once, then brings the
   // letters up to date in the background.
   useEffect(() => {
+    started();
     // Only the latest read counts: an older answer arriving late must not
     // undo a change just made, such as the name given on the first visit.
     let latest = 0;

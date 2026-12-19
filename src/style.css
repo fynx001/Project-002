@@ -2980,6 +2980,20 @@ html.menu-page main > .scroll::-webkit-scrollbar {
   -webkit-touch-callout: default;
   user-select: auto;
 }
+.hold-close {
+  position: absolute;
+  top: calc(var(--safe-top) - 6px);
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
 .hold p {
   margin: 0;
   font: 500 15px var(--sans);
