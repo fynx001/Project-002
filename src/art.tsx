@@ -323,9 +323,15 @@ function post(c: C, b: Box, shape: number, paint: number, charm: number) {
 }
 // Wrap like the textarea: Latin words stay whole, CJK breaks between
 // characters, and a word wider than the line breaks where it must.
-function wrap(c: C, s: string, width: number) {
+function wrap(
+  c: C,
+  s: string,
+  width: number,
+  measure = (t: string) => c.measureText(t).width,
+) {
   const out: string[] = [];
   const cjk = /[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+  const close = /^[，。、！？：；」』）】〉》…,.!?:;)\]]+$/;
   const words = (line: string) =>
     Intl.Segmenter
       ? Array.from(
@@ -336,14 +342,22 @@ function wrap(c: C, s: string, width: number) {
   for (const line of s.split("\n")) {
     let row = "";
     for (const word of words(line)) {
-      if (c.measureText(row + word).width <= width) {
+      if (measure(row + word) <= width) {
         row += word;
+        continue;
+      }
+      // Closing punctuation never starts a line: like the editor's
+      // textarea, take the character before it down too.
+      const chars = Array.from(row);
+      if (close.test(word) && chars.length > 1 && !close.test(chars.at(-1)!)) {
+        out.push(chars.slice(0, -1).join(""));
+        row = chars.at(-1) + word;
         continue;
       }
       if (row.trim()) out.push(row);
       row = "";
       for (const ch of Array.from(word.trimStart())) {
-        if (row && c.measureText(row + ch).width > width) {
+        if (row && measure(row + ch) > width) {
           out.push(row);
           row = "";
         }
@@ -486,11 +500,26 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   // editor's (a 350-wide 5:7 sheet) times S, so what was written is what is sent.
   const S = 600 / PAGE_WIDTH;
   const family = cardFont(font);
-  const [padTop, padSide, padBottom] = [30 * S, 26 * S, 22 * S];
+  const [padTop, padSide, padBottom] = [30 * S, 30 * S, 22 * S];
   const width = 600 - padSide * 2;
-  const line = 34 * S;
-  c.font = 18 * S + "px " + family;
-  const rows = wrap(c, l.body.split("\n").slice(0, 101).join("\n"), width);
+  const line = 26 * S;
+  // A little air between characters, as the sheet's letter-spacing. Where
+  // the canvas has no letterSpacing (older Safari) it is added by hand.
+  const track = 1 * S;
+  const spaced = "letterSpacing" in (c as object);
+  const type = (px: number, gap: number) => {
+    c.font = px * S + "px " + family;
+    if (spaced) c.letterSpacing = gap + "px";
+  };
+  const measure = (t: string) =>
+    c.measureText(t).width + (spaced ? 0 : Array.from(t).length * track);
+  type(14, track);
+  const rows = wrap(
+    c,
+    l.body.split("\n").slice(0, 101).join("\n"),
+    width,
+    measure,
+  );
   const sign = 35 * S; // the signature field: text and its padding
   const height = Math.max(
     (600 * 7) / 5,
@@ -502,7 +531,7 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   c.scale(scale, scale);
   // Resizing the canvas resets its state: set the font again, or the page
   // is written in the browser's default 10px sans.
-  c.font = 18 * S + "px " + family;
+  type(14, track);
   const color = [green, "#343544", "#913a35", "#31548b"][ink];
   // The letter sheet: the chosen paper scaled to the page width, repeating down.
   const tex = letterArt[paper] ?? letterArt[0];
@@ -518,11 +547,19 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   c.fillStyle = color;
   c.textBaseline = "middle";
   c.textAlign = "left";
-  rows.forEach((row, i) =>
-    c.fillText(row, padSide, padTop + (i + 0.5) * line, width),
-  );
+  rows.forEach((row, i) => {
+    const y = padTop + (i + 0.5) * line;
+    if (spaced) return c.fillText(row, padSide, y);
+    let x = padSide;
+    for (const ch of Array.from(row)) {
+      c.fillText(ch, x, y);
+      x += c.measureText(ch).width + track;
+    }
+  });
   // Signed at the bottom right, as on the sheet, without the field's rule.
   c.textAlign = "right";
+  // The signature keeps its larger size.
+  type(18, 0);
   c.fillText(l.signed, 600 - padSide - 2 * S, height - padBottom - sign / 2);
   c.textBaseline = "alphabetic";
 }
