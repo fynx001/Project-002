@@ -191,6 +191,26 @@ test("a guest's letters come along into the account it signs in to", async () =>
     (await db.query("select from post.boxes where owner=$1", [g])).rows.length,
     0,
   );
+  // A second guest (another phone) with its own shared link signs in to the
+  // same account: the account keeps its link, and the second link still
+  // reaches it.
+  const g2 = request.bind(null, db, crypto.randomUUID());
+  await g2("save", { name: "Phone B", published: true, design: {}, note: "" });
+  const slug2 = (await g2("home")).box.slug;
+  await g2("send", letter);
+  const { token: t2 } = await g2("carry");
+  assert.deepEqual(await me("merge", { token: t2 }), { merged: true });
+  const both = await me("home");
+  assert.equal(both.box.slug, slug);
+  assert.equal(both.box.name, "Guesty");
+  assert.equal(both.sent.length, 2);
+  assert.equal((await friend("public", { slug: slug2 })).name, "Guesty");
+  await friend("send", { ...letter, slug: slug2 });
+  assert.equal((await me("home")).inbox.length, 3);
+  // Closing the mailbox closes every link to it.
+  await me("save", { name: "Guesty", published: false, design: {}, note: "" });
+  await assert.rejects(friend("send", { ...letter, slug: slug2 }));
+  await me("save", { name: "Guesty", published: true, design: {}, note: "" });
   // An account is never folded into another.
   const o = crypto.randomUUID();
   const other = request.bind(null, db, o);
