@@ -844,7 +844,16 @@ em {
   aspect-ratio: 600 / 380;
   margin: 0 auto;
   transform-style: preserve-3d;
-  transform: rotateX(42deg) rotateZ(-7deg);
+  transform: rotateX(calc(42deg + var(--tx, 0deg))) rotateY(var(--ty, 0deg))
+    rotateZ(calc(-7deg * var(--lid, 1)));
+  transition: transform var(--settle, 0s) var(--spring);
+}
+/* Dragged to tilt, tapped to poke: the page must not scroll or select. */
+.table3d:has(> .card3d:not(.flat)) {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
 }
 .card3d .inside,
 .card3d .lid {
@@ -872,7 +881,8 @@ em {
 }
 .card3d .lid {
   transform-origin: 50% 0;
-  transform: translateZ(2px) rotateX(15deg);
+  transform: translateZ(2px) rotateX(calc(15deg * var(--lid, 1)));
+  transition: transform var(--settle, 0s) var(--spring);
   animation: lift 0.9s var(--spring);
   box-shadow: 0 24px 30px -14px rgba(60, 40, 10, 0.45);
 }
@@ -1518,6 +1528,16 @@ html.desk-mode .link-pill:enabled:hover {
   translate: calc(-50% + var(--x) * 1.4) calc(-50% + var(--y) * 1.1);
   rotate: var(--r);
   animation: drop 0.7s var(--ease) both;
+  /* Swiped sideways by hand; up and down still scrolls the page. */
+  touch-action: pan-y;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A card sent to the bottom moves the rest up a place. */
+  transition:
+    translate 0.45s var(--ease),
+    rotate 0.45s var(--ease),
+    scale 0.35s var(--ease);
 }
 /* An open envelope's flap stands above it: centre the envelope itself,
    not the taller picture (its body sits 114 of 588 units below centre). */
@@ -1528,9 +1548,16 @@ html.desk-mode .link-pill:enabled:hover {
     rotate 0.35s var(--ease),
     scale 0.35s var(--ease);
 }
-.pile .letter:hover,
+/* Hover only where there is a pointer: a touch would leave the swiped card
+   "hovered" and on top. */
+@media (hover: hover) {
+  .pile .letter:not(.thrown):hover {
+    scale: 1.04;
+    rotate: 0deg !important;
+    z-index: 20 !important;
+  }
+}
 .pile .letter:focus-visible {
-  transform: none;
   scale: 1.04;
   rotate: 0deg !important;
   z-index: 20 !important;

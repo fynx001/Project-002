@@ -206,10 +206,71 @@ function Toolbar({
   );
 }
 // A card lying on the table with its cover lifted, as in the sketch.
+// Drag down to stand it up until the cover faces you square (the cover
+// closes as it rises), a little the other ways too, never far enough to
+// see the back; let go and it settles. A tap presses the cover down.
 function Card3D({ v }: { v: Letter }) {
+  const card = useRef<HTMLDivElement>(null);
+  const from = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const tilt = (x: number, y: number, settle = false) => {
+    const el = card.current!;
+    el.style.setProperty("--settle", settle ? "0.6s" : "0s");
+    el.style.setProperty("--tx", x + "deg");
+    el.style.setProperty("--ty", y + "deg");
+    // 42deg is the resting lean: stood up all the way, the cover lies shut.
+    el.style.setProperty("--lid", String(1 + Math.min(0, x) / 42));
+  };
+  const press = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = card.current!;
+    const lid = el.querySelector<HTMLElement>(".lid")!;
+    const at = (deg: number) => ({
+      transform: `translateZ(2px) rotateX(${deg}deg)`,
+    });
+    const k = Number(el.style.getPropertyValue("--lid") || 1);
+    lid.animate([at(15 * k), at(7 * k), at(16 * k), at(15 * k)], {
+      duration: 650,
+      easing: "ease-out",
+    });
+    el.animate(
+      [{ scale: 1 }, { scale: 0.985 }, { scale: 1.004 }, { scale: 1 }],
+      {
+        duration: 650,
+        easing: "ease-out",
+      },
+    );
+  };
   return (
-    <div className="table3d">
-      <div className="card3d" key={v.design.cover ?? 0}>
+    <div
+      className="table3d"
+      onPointerDown={(e) => {
+        from.current = { x: e.clientX, y: e.clientY, moved: false };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const f = from.current;
+        if (!f) return;
+        const dx = e.clientX - f.x;
+        const dy = e.clientY - f.y;
+        if (Math.hypot(dx, dy) > 6) f.moved = true;
+        if (f.moved)
+          tilt(
+            Math.max(-42, Math.min(10, -dy / 3)),
+            Math.max(-14, Math.min(14, dx / 6)),
+          );
+      }}
+      onPointerUp={() => {
+        const f = from.current;
+        from.current = null;
+        if (f?.moved) tilt(0, 0, true);
+        else press();
+      }}
+      onPointerCancel={() => {
+        from.current = null;
+        tilt(0, 0, true);
+      }}
+    >
+      <div className="card3d" ref={card} key={v.design.cover ?? 0}>
         <div
           className="inside"
           style={sheetOf(v.design.paper ?? usual("paper"))}

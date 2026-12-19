@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PenLine, Link2, Check } from "lucide-react";
 import { mail, type Home, type Box, type Card } from "./api";
 import { Art } from "./art";
@@ -7,11 +7,21 @@ import { t, lang } from "./i18n";
 // The desk: letters received, dropped in a loose pile.
 export function Mailroom({ home }: { home: Home }) {
   const { inbox } = home;
-  // Unopened cards lie on top; ones already read go underneath.
-  const list = [
-    ...inbox.filter((c) => !c.opened),
-    ...inbox.filter((c) => c.opened),
+  // Cards swiped off the top, in the order they were sent to the bottom.
+  const [back, setBack] = useState<string[]>([]);
+  const later = (cards: Card[]) => [
+    ...cards.filter((c) => !back.includes(c.id)),
+    ...back.flatMap((id) => cards.filter((c) => c.id === id)),
   ];
+  // Unopened cards lie on top; ones already read go underneath. A card
+  // swiped away goes under the other unopened ones, never under the read.
+  const list = [
+    ...later(inbox.filter((c) => !c.opened)),
+    ...later(inbox.filter((c) => c.opened)),
+  ];
+  const swipe = useSwipe((id) =>
+    setBack((b) => [...b.filter((x) => x !== id), id]),
+  );
   useEffect(() => {
     if (!home.box.name) welcome(home.box);
   }, [home.box]);
@@ -57,6 +67,7 @@ export function Mailroom({ home }: { home: Home }) {
                 key={c.id}
                 href={"/read/" + c.id}
                 aria-label={label(c) + "，" + date(c.sent)}
+                {...(i === 0 ? swipe(c.id) : {})}
                 style={
                   {
                     "--x": x + "%",
@@ -109,6 +120,73 @@ export function Envelopes({ list }: { list: Card[] }) {
       ))}
     </div>
   );
+}
+// Swipe the top card left or right to put it at the bottom: it follows the
+// finger, flies off that side, then slides back in under the pile. A short
+// drag springs back; a tap still opens it; scrolling up and down is left be.
+function useSwipe(away: (id: string) => void) {
+  const drag = useRef<{ x: number; y: number; dx: number; on: boolean } | null>(
+    null,
+  );
+  const moved = useRef(false);
+  return (id: string) => ({
+    onPointerDown(e: React.PointerEvent<HTMLElement>) {
+      drag.current = { x: e.clientX, y: e.clientY, dx: 0, on: false };
+      moved.current = false;
+    },
+    onPointerMove(e: React.PointerEvent<HTMLElement>) {
+      const d = drag.current;
+      if (!d) return;
+      const dx = e.clientX - d.x;
+      if (!d.on) {
+        if (Math.abs(e.clientY - d.y) > 10) drag.current = null;
+        if (Math.abs(dx) < 8) return;
+        d.on = moved.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+      d.dx = dx;
+      const el = e.currentTarget;
+      el.style.transition = "none";
+      el.style.transform = `translateX(${dx}px) rotate(${dx / 24}deg)`;
+    },
+    onPointerUp(e: React.PointerEvent<HTMLElement>) {
+      const d = drag.current;
+      drag.current = null;
+      if (!d?.on) return;
+      const el = e.currentTarget;
+      el.style.transition = "transform 0.3s var(--ease)";
+      if (Math.abs(d.dx) < 70) {
+        el.style.transform = "";
+        return;
+      }
+      const side = Math.sign(d.dx);
+      // No hover lift until the pointer leaves it, or it would pop back on top.
+      el.classList.add("thrown");
+      el.addEventListener("pointerleave", () => el.classList.remove("thrown"), {
+        once: true,
+      });
+      el.style.transform = `translateX(${side * 115}%) rotate(${side * 10}deg)`;
+      setTimeout(() => {
+        away(id);
+        // Now under the pile: glide back from the side to its new place.
+        requestAnimationFrame(() => {
+          el.style.transition = "transform 0.45s var(--ease)";
+          el.style.transform = "";
+        });
+      }, 280);
+    },
+    onPointerCancel(e: React.PointerEvent<HTMLElement>) {
+      drag.current = null;
+      e.currentTarget.style.transform = "";
+    },
+    onClickCapture(e: React.MouseEvent) {
+      if (moved.current) e.preventDefault();
+      moved.current = false;
+    },
+    onDragStart(e: React.DragEvent) {
+      e.preventDefault();
+    },
+  });
 }
 // Where each letter lands on the desk: x, y offsets (% of card) and tilt.
 // A real stack of letters: roughly squared up, each one put down a little

@@ -628,16 +628,17 @@ export function download(id: string, card: Letter) {
   face(c, card.design.cover ?? 0, 380);
   c.restore();
   c.drawImage(page, 0, coverH);
-  const url = out.toDataURL("image/png");
-  const name = id + ".png";
   // On a phone a link download goes nowhere useful (and nowhere at all in
   // LINE or Instagram): hand the picture to the share sheet, whose 儲存影像
-  // puts it in Photos. Built synchronously so the tap still counts.
+  // puts it in Photos. A JPEG: a fifth of the PNG's size, and the sheet
+  // shows it as a thumbnail rather than a file icon. Built synchronously so
+  // the tap still counts.
   if (matchMedia("(pointer: coarse)").matches) {
+    const url = out.toDataURL("image/jpeg", 0.92);
     const bytes = Uint8Array.from(atob(url.split(",")[1]), (ch) =>
       ch.charCodeAt(0),
     );
-    const file = new File([bytes], name, { type: "image/png" });
+    const file = new File([bytes], id + ".jpg", { type: "image/jpeg" });
     if (navigator.canShare?.({ files: [file] })) {
       navigator.share({ files: [file] }).catch((e: Error) => {
         if (e.name !== "AbortError") hold(url);
@@ -648,8 +649,8 @@ export function download(id: string, card: Letter) {
     return;
   }
   const a = document.createElement("a");
-  a.download = name;
-  a.href = url;
+  a.download = id + ".png";
+  a.href = out.toDataURL("image/png");
   a.click();
 }
 // Where neither works, show the picture itself to be saved by a long press.
