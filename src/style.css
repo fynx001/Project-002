@@ -92,13 +92,15 @@ body::before {
   --line: rgba(255, 240, 220, 0.12);
   --action-text: var(--snow);
   color-scheme: dark;
-  background: #2a1c14;
+  /* The painting's sky under its veil: what iOS tints the status bar with,
+     and what shows before the painting arrives. */
+  background: #9fa3ac;
 }
 /* The desk: a snowy mailbox painting under a 30% dark veil. */
 .desk-mode body::before {
   background:
     linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
-    url("./assets/desk-snow.webp") center / cover no-repeat #2a1c14;
+    url("./assets/desk-snow.webp") center / cover no-repeat #9fa3ac;
 }
 .desk-mode .logo {
   color: #f3e6cf;
@@ -212,15 +214,18 @@ small {
   color: var(--muted);
   font-family: var(--sans);
 }
-/* Opening: the desk's dark ground (its colour under the 30% veil), so the
-   painting fades in over the same tone rather than after a pale page. */
+/* Opening: the painting's own tone (its average under the 30% veil), top
+   to bottom and behind the status bar, so the desk arrives without a jump. */
+.booting {
+  color-scheme: dark;
+  background: #9fa3ac;
+}
 .booting body::before {
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
-    #2a1c14;
+  background: linear-gradient(#9fa3ac, #a6a6ac);
 }
 .booting .loading {
-  color: rgba(243, 230, 207, 0.72);
+  color: #fffaf2;
+  text-shadow: 0 1px 3px rgba(21, 35, 32, 0.45);
 }
 canvas {
   display: block;
@@ -2172,7 +2177,7 @@ html.locked body {
   inset: -80px;
   background:
     linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
-    url("./assets/desk-snow.webp") center / cover no-repeat #2a1c14;
+    url("./assets/desk-snow.webp") center / cover no-repeat #9fa3ac;
   filter: blur(36px) saturate(1.1);
 }
 /* Writing sits under the desk's dark veil: lift labels, steps and rings. */

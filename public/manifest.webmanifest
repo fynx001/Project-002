@@ -4,8 +4,8 @@
   "start_url": "/desk",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#2a1c14",
-  "theme_color": "#2a1c14",
+  "background_color": "#9fa3ac",
+  "theme_color": "#9fa3ac",
   "icons": [
     {
       "src": "/icon-192.png",
