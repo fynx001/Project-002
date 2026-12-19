@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- [x] 2026-12-19 分享連結在 LINE 只顯示正方形圖示加灰邊：新增 public/og.jpg（1200×630，由信箱水彩原圖全寬、從 y=225 起切，旗子頂端與松鼠都在畫面內），index.html 加 og:title、og:image（絕對網址）與尺寸、twitter:card。LINE 對同一網址的預覽會快取，已傳過的連結可能仍顯示舊圖。待推上後在 LINE 實測。
 - [x] 2026-12-19 Safari 打開整頁沒有樣式（使用者回報）：查到正式站對不存在的 /assets/ 檔案回傳 index.html，且套上 /assets/* 的兩週 immutable 快取（curl /assets/nonexistent-XYZ.css 得 200 text/html）。部署更新途中，新頁面向還是舊版的伺服器要新的 CSS，就會拿到 HTML，Safari 把它當成那份 CSS 存兩週。修正：wrangler not_found_handling 改 none，由 worker/site.js 處理找不到的路徑：頁面路徑回 index.html（no-store），/a/、/assets/ 或有副檔名的路徑回 404 no-store；建置檔目錄由 /assets/ 改為 /a/，已存到壞檔的手機會改抓新檔名。本機 wrangler dev 驗證：/desk、/u/abc、/c/x、/ 為 200 HTML no-store；/a/ 下的 CSS 200 immutable；/a/missing.css 與舊 /assets/… 為 404 no-store；圖示 200。
 - [x] 2026-12-19 主畫面圖示換成使用者提供的雪地紅信箱水彩（含松鼠）：public/apple-touch-icon.png 180、icon-192、icon-512（manifest 的 any 與 maskable 共用 512）由原圖 1254² 縮製；index.html 與 manifest 的圖示網址加 ?v=2，避免新加入時拿到快取的舊圖。推播通知的小圖示（sw.js 用 icon-192）也跟著換。已加到 iPhone 主畫面的舊圖示不會自動更新，需移除後重新加入；Android Chrome 會在之後檢查 manifest 時自行更新（可能數天）。尚未實機確認。
 - [x] 2026-12-19 Logo 換成使用者提供的圖（src/assets/logo-merry.png、logo-me.png）：Merry 原圖周圍有半透明白色雜點，以透明度與純白篩掉後裁邊；兩張都縮成 120px 高。共用 Wordmark 元件用在頁首與側邊欄底部，以 em 決定大小，Me 對齊 Merry 基線，依使用者要求再往左靠 0.14em（y 的尾巴剛好碰到 M 前）。頁首寬約 120×30（原本約 120×30）。本機 390 寬截圖確認頁首與側邊欄；npm test 6/6、browser.mjs 通過。
