@@ -19,6 +19,23 @@ export function Mailroom({ home }: { home: Home }) {
     ...later(inbox.filter((c) => !c.opened)),
     ...later(inbox.filter((c) => c.opened)),
   ];
+  // Each card keeps the spot and angle it first landed in; swiping one to
+  // the bottom changes only what lies over what. A card coming into view
+  // takes a spot left by one that went out of sight.
+  const spots = useRef(new Map<string, number>());
+  const shown = list.slice(0, scatter.length);
+  const kept = new Map<string, number>();
+  for (const c of shown) {
+    const s = spots.current.get(c.id);
+    if (s !== undefined) kept.set(c.id, s);
+  }
+  const free = scatter
+    .map((_, i) => i)
+    .filter((i) => ![...kept.values()].includes(i));
+  for (const c of shown) if (!kept.has(c.id)) kept.set(c.id, free.shift()!);
+  // Out of sight, a card stays where it was while it fades.
+  for (const [id, s] of spots.current) if (!kept.has(id)) kept.set(id, s);
+  spots.current = kept;
   const swipe = useSwipe((id) =>
     setBack((b) => [...b.filter((x) => x !== id), id]),
   );
@@ -64,7 +81,7 @@ export function Mailroom({ home }: { home: Home }) {
             .map((c, n) => {
               const at = list.indexOf(c);
               const hidden = at >= scatter.length;
-              const [x, y, tilt] = scatter[Math.min(at, scatter.length - 1)];
+              const [x, y, tilt] = scatter[kept.get(c.id) ?? 0];
               // Each flap's point leans a little out toward the side its card
               // sits on: a closed flap points down, an open one up, so they
               // turn opposite ways.
