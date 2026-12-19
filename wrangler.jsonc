@@ -1,8 +1,9 @@
-// Cloudflare Workers: serve the built site from dist. Any path that is not a
-// file (such as /desk, /u/…, /c/…) gets index.html, so the app opens on a
-// direct visit or a reload. public/_headers is copied into dist and applied.
-// worker/site.js hands every request to the assets, and once a minute sends
-// web pushes for new cards (see that file for the two secrets it needs).
+// Cloudflare Workers: serve the built site from dist. A path that is not a
+// file goes to worker/site.js, which answers pages (such as /desk, /u/…,
+// /c/…) with index.html, so the app opens on a direct visit or a reload, and
+// missing built files with a 404. public/_headers is copied into dist and
+// applied. Once a minute worker/site.js also sends web pushes for new cards
+// (see that file for the two secrets it needs).
 {
   "name": "merryme",
   "compatibility_date": "2026-12-01",
@@ -10,7 +11,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "none",
   },
   "triggers": { "crons": ["* * * * *"] },
   "vars": {

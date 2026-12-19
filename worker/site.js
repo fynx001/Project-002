@@ -81,7 +81,24 @@ export async function sendPushes(env) {
   return sent;
 }
 
+// Any path that is not a file gets the app's page (/desk, /u/…, /c/…). A
+// built file that is missing does not: while an update spreads, a fresh page
+// can ask a server still on the old version for its new pieces, and the app
+// page sent under a style sheet's name was kept for two weeks as that sheet,
+// leaving the site unstyled. Those get a plain 404 that is not kept.
+async function serve(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  if (res.status !== 404) return res;
+  const { pathname } = new URL(request.url);
+  if (/^\/(a|assets)\//.test(pathname) || /\.[a-z0-9]+$/i.test(pathname))
+    return new Response("Not found", {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  return env.ASSETS.fetch(new Request(new URL("/", request.url), request));
+}
+
 export default {
-  fetch: (request, env) => env.ASSETS.fetch(request),
+  fetch: serve,
   scheduled: (_event, env, ctx) => ctx.waitUntil(sendPushes(env)),
 };

@@ -11,6 +11,9 @@ const devAccount = (name) =>
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
   return {
+    // Built files live under /a/ (they were under /assets/ until a broken
+    // update left some phones holding the app page as the style sheet there).
+    build: { assetsDir: "a" },
     server: {
       fs: {
         deny: [

@@ -8,6 +8,6 @@
 # Built files: named by their content, so a changed file gets a new name.
 # Code, pictures and font pieces hold nothing private; keep them two weeks, so
 # a card's font is downloaded once, not on every visit.
-/assets/*
+/a/*
   ! Cache-Control
   Cache-Control: public, max-age=1209600, immutable
