@@ -11,12 +11,12 @@ import {
   SquarePlus,
   Menu as MenuIcon,
   X,
-  ExternalLink,
+  CircleHelp,
 } from "lucide-react";
 import { type Box, type Home } from "./api";
 import { Button, Title, date, say } from "./ui";
 import { rename, Envelopes } from "./mailbox";
-import { google, GoogleMark, returned, signOut, openOutside } from "./google";
+import { google, GoogleMark, returned, signOut } from "./google";
 import { t, lang, langs, setLang, type Lang } from "./i18n";
 import {
   pushState,
@@ -60,30 +60,55 @@ export function Letters({ home, out }: { home: Home; out: boolean }) {
     </>
   );
 }
-// The desk asks for this first. Writing, reading and replying never do; a
-// guest's letters come along into the account.
+// The account page, until this browser signs in: a guest's letters come
+// along into the account.
 export function SignIn() {
   const [failed] = useState(returned);
   return (
     <>
       <Title>{t("登入")}</Title>
-      <section className="panel sign-in">
-        <p>{t("登入後，之前寫過、收過的卡片都會一起留著。")}</p>
-        {failed && (
-          <p className="error" role="alert">
-            {failed}
-          </p>
-        )}
-        <Button kind="google" click={() => google()}>
-          <GoogleMark />
-          {t("透過 Google 繼續")}
-        </Button>
-        <small>{t("Google 登入失敗？")}</small>
-        <Button click={() => openOutside()}>
-          {t("在外部瀏覽器開啟")}
-          <ExternalLink />
-        </Button>
-      </section>
+      <div className="scroll">
+        <section className="panel sign-in">
+          <p>{t("登入後，之前寫過、收過的卡片都會一起留著。")}</p>
+          {failed && (
+            <p className="error" role="alert">
+              {failed}
+            </p>
+          )}
+          <Button kind="google" click={() => google()}>
+            <GoogleMark />
+            {t("透過 Google 繼續")}
+          </Button>
+        </section>
+      </div>
+    </>
+  );
+}
+// Questions people ask, each folded under its question.
+const faqs: [string, string[]][] = [
+  [
+    "怎麼找回在其他瀏覽器寫過、收過的卡片？",
+    [
+      "沒有登入時，卡片只存在當下打開 MerryMe 的那個瀏覽器裡。LINE、Instagram 裡開的網頁，和手機的 Safari、Chrome 是分開的，換一個地方打開，就看不到另一邊的卡片。",
+      "在原本那個地方用 Google 登入，卡片就會存進你的帳號。之後在任何手機、任何瀏覽器用同一個 Google 帳號登入，都能看到這些卡片。",
+      "如果兩個地方各自有卡片，兩邊都用同一個 Google 帳號登入，卡片會合在一起，朋友從兩邊分享連結寫來的卡片也都會收到。",
+    ],
+  ],
+];
+export function Faq() {
+  return (
+    <>
+      <Title>{t("常見問題")}</Title>
+      <div className="scroll">
+        {faqs.map(([q, a]) => (
+          <details className="panel faq" key={q}>
+            <summary>{t(q)}</summary>
+            {a.map((p) => (
+              <p key={p}>{t(p)}</p>
+            ))}
+          </details>
+        ))}
+      </div>
     </>
   );
 }
@@ -361,6 +386,7 @@ export function Menu({
     ["/mail/out", "送出的卡", <Send key="s" />],
     ["/notify", "開啟通知", <Bell key="n" />],
     ["/language", "語言設定", <Languages key="l" />],
+    ["/faq", "常見問題", <CircleHelp key="f" />],
   ];
   return (
     <>

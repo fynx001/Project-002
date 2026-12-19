@@ -50,6 +50,26 @@ const words: Record<string, [string, string]> = {
   送出的卡: ["Sent", "送ったカード"],
   開啟通知: ["Notifications", "通知"],
   語言設定: ["Language", "言語"],
+  常見問題: ["FAQ", "よくある質問"],
+  "怎麼找回在其他瀏覽器寫過、收過的卡片？": [
+    "How do I get back cards I wrote or received in another browser?",
+    "ほかのブラウザで書いた・受け取ったカードを見るには？",
+  ],
+  "沒有登入時，卡片只存在當下打開 MerryMe 的那個瀏覽器裡。LINE、Instagram 裡開的網頁，和手機的 Safari、Chrome 是分開的，換一個地方打開，就看不到另一邊的卡片。":
+    [
+      "Without signing in, your cards live only in the browser you opened MerryMe in. Pages opened inside LINE or Instagram are separate from Safari or Chrome on your phone, so cards from one don't show up in the other.",
+      "ログインしていないと、カードは MerryMe を開いたそのブラウザの中にだけ保存されます。LINE や Instagram の中で開いたページと、スマホの Safari・Chrome は別々なので、別の場所で開くともう一方のカードは見えません。",
+    ],
+  "在原本那個地方用 Google 登入，卡片就會存進你的帳號。之後在任何手機、任何瀏覽器用同一個 Google 帳號登入，都能看到這些卡片。":
+    [
+      "Sign in with Google where your cards are, and they're saved to your account. After that, sign in with the same Google account on any phone or browser to see them.",
+      "カードがある場所で Google ログインすると、カードはアカウントに保存されます。その後はどのスマホ・ブラウザでも、同じ Google アカウントでログインすれば見られます。",
+    ],
+  "如果兩個地方各自有卡片，兩邊都用同一個 Google 帳號登入，卡片會合在一起，朋友從兩邊分享連結寫來的卡片也都會收到。":
+    [
+      "If you have cards in two places, sign in with the same Google account in both and they come together. Cards friends write through either of your shared links still reach you.",
+      "2 か所にそれぞれカードがある場合は、両方で同じ Google アカウントにログインするとまとまります。どちらの共有リンクから届くカードも受け取れます。",
+    ],
   選單: ["Menu", "メニュー"],
   主選單: ["Main menu", "メインメニュー"],
   修改名字: ["Edit name", "名前を変更"],
@@ -68,6 +88,16 @@ const words: Record<string, [string, string]> = {
   // Account
   登入: ["Sign in", "ログイン"],
   "透過 Google 繼續": ["Continue with Google", "Google で続ける"],
+  建立帳號: ["Create account", "アカウント作成"],
+  直接開始: ["Start without signing in", "ログインせずに始める"],
+  "提醒：連結帳號以保存收到、寄出的卡片": [
+    "Note: link an account to keep the cards you receive and send",
+    "ヒント：アカウントを連携すると、受け取ったカードと送ったカードが保存されます",
+  ],
+  "已有帳號？登入": [
+    "Have an account? Sign in",
+    "アカウントをお持ちの方はログイン",
+  ],
   "登入後，之前寫過、收過的卡片都會一起留著。": [
     "Sign in, and every card you've written or received stays with you.",
     "ログインすると、これまでに書いたカードも受け取ったカードも残ります。",

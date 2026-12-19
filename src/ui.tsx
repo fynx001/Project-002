@@ -376,7 +376,15 @@ type AskOptions = {
   cancel?: false;
   // A second way to answer, below the main button: it also needs the text,
   // and does its own work with it (such as going on to Google).
-  alt?: { label: ReactNode; kind?: string; pick: (text: string) => unknown };
+  alt?: {
+    label: ReactNode;
+    kind?: string;
+    pick: (text: string) => unknown;
+    // Above the main button instead of below it.
+    first?: boolean;
+  };
+  // A small line under the buttons, such as what signing in is for.
+  note?: string;
   // A quiet way out below the buttons, such as signing in instead: either a
   // page to go to, or something to do in place of answering.
   aside?: { text: string; href?: string; run?: () => unknown };
@@ -390,6 +398,7 @@ function Ask({
   max = 30,
   cancel,
   alt,
+  note,
   aside,
   end,
 }: AskOptions & { end: (text: string | null) => void }) {
@@ -407,6 +416,16 @@ function Ask({
       wait(false);
     }
   };
+  const other = alt && (
+    <button
+      type="button"
+      className={"action ask-alt " + (alt.kind ?? "")}
+      disabled={!text.trim() || busy}
+      onClick={() => run(() => alt.pick(text.trim()))}
+    >
+      {alt.label}
+    </button>
+  );
   useEffect(() => {
     box.current!.showModal();
     // An empty field waits for a tap, so its hint shows until then; one
@@ -432,7 +451,7 @@ function Ask({
         }}
       >
         {title && <h2>{title}</h2>}
-        {hint && <p className={title ? "" : "lead"}>{hint}</p>}
+        {hint && !title && <p className="lead">{hint}</p>}
         <input
           autoFocus={!!value}
           aria-label={title ?? placeholder ?? hint}
@@ -442,7 +461,11 @@ function Ask({
           enterKeyHint="done"
           onChange={(e) => set(e.target.value)}
         />
-        <div className="row">
+        {/* Under a title, the hint sits below the field, in the same small
+            type as the note under the buttons. */}
+        {hint && title && <p className="ask-note">{hint}</p>}
+        {alt?.first && other}
+        <div className={"row" + (alt?.first ? " after" : "")}>
           {cancel !== false && (
             <button
               type="button"
@@ -456,16 +479,8 @@ function Ask({
             {ok}
           </button>
         </div>
-        {alt && (
-          <button
-            type="button"
-            className={"action ask-alt " + (alt.kind ?? "")}
-            disabled={!text.trim() || busy}
-            onClick={() => run(() => alt.pick(text.trim()))}
-          >
-            {alt.label}
-          </button>
-        )}
+        {alt && !alt.first && other}
+        {note && <p className="ask-note">{note}</p>}
         {aside && (
           <a
             className="ask-aside"

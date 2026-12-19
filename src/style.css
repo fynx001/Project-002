@@ -2053,15 +2053,45 @@ html.locked body {
   white-space: normal;
   color: var(--ink);
 }
-/* The sign-in page: Google first, the way out of an app's browser below. */
+/* The sign-in page: a line on what it keeps, then Google. */
 .sign-in {
   display: grid;
   gap: 12px;
 }
-.sign-in small {
-  margin: 10px 0 -4px;
-  text-align: center;
-  opacity: 0.75;
+/* FAQ: each answer folds under its question; a chevron turns as it opens. */
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  /* A chevron drawn from two edges of a square, turned to point down. */
+  box-shadow: inset -1.5px -1.5px 0 currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+  opacity: 0.7;
+}
+.faq[open] summary::after {
+  transform: rotate(225deg);
+}
+.faq p {
+  margin: 12px 0 0;
+  line-height: 1.7;
+  opacity: 0.9;
 }
 .sign-in .action svg:not(.g-mark) {
   width: 16px;
@@ -2556,6 +2586,31 @@ html.locked body {
 .ask .ask-alt {
   width: 100%;
   margin-top: 10px;
+}
+/* The second way first: it takes the gap under the field, and the main
+   button follows it closely. */
+.ask input + .ask-alt {
+  margin-top: 18px;
+}
+/* A small line keeps the same 12px from whatever is above and below it. */
+.ask .ask-note + .ask-alt,
+.ask .ask-note + .row {
+  margin-top: 12px;
+}
+.ask .ask-note + .ask-aside {
+  /* Its 8px padding makes up the rest of the 12px. */
+  margin-top: 4px;
+}
+.ask .row.after {
+  margin-top: 10px;
+}
+.ask .ask-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  color: #6b716e;
 }
 /* Google's button keeps its own colours when disabled, on any page. */
 .action.google:disabled {

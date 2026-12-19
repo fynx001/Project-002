@@ -29,27 +29,24 @@ try {
   const a = await person(),
     b = await person();
   const click = (p, s) => p.getByText(s, { exact: true }).first().click();
-  // Home is the desk itself; the old mailbox address lands there too. The
-  // desk asks for Google first (the dev server stands in for it).
+  // Home is the desk itself; the old mailbox address lands there too. A
+  // guest goes straight in and names the mailbox first.
   await a.goto(base + "/inbox");
-  await a.getByRole("heading", { name: "登入" }).waitFor();
-  await a.getByText("在外部瀏覽器開啟").waitFor();
-  await a.screenshot({ path: "/private/tmp/merry-signin.png" });
-  await a.evaluate(() =>
-    localStorage.setItem("devAccount", "alice" + Date.now()),
-  );
-  await a.getByRole("button", { name: "透過 Google 繼續" }).click();
-  await a.getByText("信箱裡只有雪").waitFor();
-  // A new account names itself once.
-  const hello = a.getByRole("dialog", {
-    name: "朋友寫卡片給你時，會看到這個名字。",
-  });
+  const hello = a.getByRole("dialog", { name: "建立帳號" });
   await hello.waitFor();
   assert.equal(await hello.getByRole("button", { name: "取消" }).count(), 0);
   await a.keyboard.press("Escape");
+  // Neither way on works without a name.
+  assert.ok(await hello.getByRole("button", { name: "直接開始" }).isDisabled());
+  assert.ok(
+    await hello.getByRole("button", { name: "透過 Google 繼續" }).isDisabled(),
+  );
+  await hello.getByText("已有帳號？登入").waitFor();
+  await a.screenshot({ path: "/private/tmp/merry-welcome.png" });
   await hello.getByRole("textbox").fill("Alice");
-  await hello.getByRole("button", { name: "開始" }).click();
+  await hello.getByRole("button", { name: "直接開始" }).click();
   await hello.waitFor({ state: "detached" });
+  await a.getByText("信箱裡只有雪").waitFor();
   assert.match(a.url(), /\/desk$/);
   console.log(await a.locator("body").innerText());
   await a.screenshot({ path: "/private/tmp/merry-home.png" });
@@ -97,15 +94,22 @@ try {
   await b.goto(link);
   await b.getByText("寫給 愛麗絲").waitFor();
   await send(b, "B");
-  // B wrote and replied as a guest; the desk asks them to sign in, and
-  // their letters and name come along into the account.
+  // B wrote and replied as a guest. Their signature never names the
+  // mailbox: the desk asks, and B goes on to Google; the letters come
+  // along into the account.
   await b.goto(base + "/desk");
-  await b.getByRole("heading", { name: "登入" }).waitFor();
+  const bHello = b.getByRole("dialog", { name: "建立帳號" });
+  await bHello.waitFor();
   await b.evaluate(() =>
     localStorage.setItem("devAccount", "bob" + Date.now()),
   );
-  await b.getByRole("button", { name: "透過 Google 繼續" }).click();
+  await bHello.getByRole("textbox").fill("B");
+  await Promise.all([
+    b.waitForEvent("load"),
+    bHello.getByRole("button", { name: "透過 Google 繼續" }).click(),
+  ]);
   await b.locator(".pile .letter").first().waitFor();
+  // Back from Google, signed in and named: nothing more to ask.
   assert.equal(await b.getByRole("dialog").count(), 0);
   await b.getByRole("button", { name: "選單", exact: true }).click();
   assert.equal(await b.locator(".who h2").innerText(), "B");

@@ -4,7 +4,15 @@ import { identity, mail, type Home, type Card, type Box } from "./api";
 import { route, key, parse, Back, HomeLink } from "./ui";
 import { Mailroom, LinkPill } from "./mailbox";
 import { Reader, Editor } from "./letters";
-import { Letters, Account, Notify, Language, Menu, SignIn } from "./account";
+import {
+  Letters,
+  Account,
+  Notify,
+  Language,
+  Menu,
+  SignIn,
+  Faq,
+} from "./account";
 import { arrived, bringAlong } from "./google";
 import { t } from "./i18n";
 // The card's two downloadable hands, split by character range so a card
@@ -98,22 +106,22 @@ function App({
       document.removeEventListener("visibilitychange", back);
     };
   }, []);
-  // Writing, reading a card and replying are open to anyone; the desk and
-  // the pages around it ask for a Google sign-in first.
-  const gated =
-    !email &&
-    ["desk", "mail", "notify", "settings", "read", "sent"].includes(route);
+  // Everything is open to a guest; signing in only keeps the letters with
+  // a Google account. The account page is the sign-in page until then.
+  const gated = !email && route === "settings";
   // Letters are read on the desk; everything else sits on paper.
   const desk = ["desk", "read", "sent", "c"].includes(route);
   // Writing a card, and the pages the menu opens, sit over a heavily
   // blurred copy of the desk painting.
-  const menuPage = ["settings", "notify", "language", "mail"].includes(route);
-  const blurred = ["write", "reply", "u"].includes(route) || menuPage || gated;
+  const menuPage = ["settings", "notify", "language", "mail", "faq"].includes(
+    route,
+  );
+  const blurred = ["write", "reply", "u"].includes(route) || menuPage;
   document.documentElement.className =
     // Writing shares the desk's dark veil and light text.
     (desk || blurred ? "desk-mode" : "paper-mode") +
     (blurred ? " write-mode" : "") +
-    (menuPage && !gated ? " menu-page" : "") +
+    (menuPage ? " menu-page" : "") +
     (standalone ? " standalone" : "");
   const focused = ["u", "c", "reply"].includes(route);
   const scene = (route === "u" ? (extra as Box) : home.box).design.scene ?? 0;
@@ -123,6 +131,7 @@ function App({
     if (route === "settings") return <Account email={email} />;
     if (route === "notify") return <Notify />;
     if (route === "language") return <Language />;
+    if (route === "faq") return <Faq />;
     if (route === "mail") return <Letters home={home} out={key === "out"} />;
     if (route === "write") return <Editor home={home} />;
     // A shared mailbox link opens straight onto a card addressed to its owner.
@@ -164,7 +173,7 @@ function App({
         )}
         {!focused && (
           <div className="actions">
-            {route === "desk" && !gated && <LinkPill box={home.box} />}
+            {route === "desk" && <LinkPill box={home.box} />}
             <Menu
               unread={home.inbox.filter((c) => !c.opened).length}
               box={home.box}

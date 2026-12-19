@@ -4,6 +4,7 @@ import { mail, type Home, type Box, type Card } from "./api";
 import { Art, cardFonts } from "./art";
 import { go, date, shareLink, ask } from "./ui";
 import { t, lang } from "./i18n";
+import { google, GoogleMark } from "./google";
 // The desk: letters received, dropped in a loose pile.
 export function Mailroom({ home }: { home: Home }) {
   const { inbox } = home;
@@ -286,17 +287,36 @@ async function publish(box: Box) {
   await keep(box, { published: true });
   return true;
 }
-// A new account names itself once, on its first visit to the desk: friends
-// see this name on the cards they write.
+// A new mailbox names itself once, on its first visit to the desk: friends
+// see this name on the cards they write. With a name it can start right
+// away as a guest, or go on to Google; someone who already has an account
+// signs in instead.
 let welcomed = false;
 async function welcome(box: Box) {
   if (welcomed) return;
   welcomed = true;
   const name = await ask({
+    title: t("建立帳號"),
     hint: t("朋友寫卡片給你時，會看到這個名字。"),
     placeholder: t("名字（暱稱）"),
-    ok: t("開始"),
+    ok: t("直接開始"),
     cancel: false,
+    note: t("提醒：連結帳號以保存收到、寄出的卡片"),
+    alt: {
+      first: true,
+      kind: "google",
+      label: (
+        <>
+          <GoogleMark />
+          {t("透過 Google 繼續")}
+        </>
+      ),
+      pick: async (text) => {
+        await keep(box, { name: text.slice(0, 30), published: true });
+        await google("/desk");
+      },
+    },
+    aside: { text: t("已有帳號？登入"), run: () => google("/desk") },
   });
   if (name) await keep(box, { name: name.slice(0, 30), published: true });
   else welcomed = false;

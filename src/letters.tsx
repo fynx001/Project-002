@@ -985,12 +985,6 @@ export function Editor({
               history.replaceState({ done: sent, letter: v }, "");
               localStorage.removeItem(draftKey);
               finish(sent);
-              // A mailbox without a name takes its first signature.
-              if (!home.box.name) {
-                const name = v.signed.slice(0, 30);
-                await mail("save", { ...home.box, name });
-                home.box.name = name;
-              }
               scrollTo(0, 0);
             }}
           >
