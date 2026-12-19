@@ -1537,7 +1537,8 @@ html.desk-mode .link-pill:enabled:hover {
   transition:
     translate 0.45s var(--ease),
     rotate 0.45s var(--ease),
-    scale 0.35s var(--ease);
+    scale 0.35s var(--ease),
+    opacity 0.4s var(--ease);
 }
 /* An open envelope's flap stands above it: centre the envelope itself,
    not the taller picture (its body sits 114 of 588 units below centre). */
@@ -1547,6 +1548,11 @@ html.desk-mode .link-pill:enabled:hover {
     translate 0.35s var(--ease),
     rotate 0.35s var(--ease),
     scale 0.35s var(--ease);
+}
+/* Swiped under more cards than the pile shows: kept, out of sight. */
+.pile .letter.under {
+  opacity: 0;
+  pointer-events: none;
 }
 /* Hover only where there is a pointer: a touch would leave the swiped card
    "hovered" and on top. */

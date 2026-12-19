@@ -52,42 +52,59 @@ export function Mailroom({ home }: { home: Home }) {
         </div>
       ) : (
         <div className="pile">
-          {list.slice(0, scatter.length).map((c, i) => {
-            const [x, y, tilt] = scatter[i];
-            // Each flap's point leans a little out toward the side its card
-            // sits on: a closed flap points down, an open one up, so they
-            // turn opposite ways.
-            const r =
-              x === 0
-                ? tilt
-                : Math.abs(tilt) * (x < 0 ? 1 : -1) * (c.opened ? -1 : 1);
-            return (
-              <a
-                className={"letter" + (c.opened ? " read" : " unread")}
-                key={c.id}
-                href={"/read/" + c.id}
-                aria-label={label(c) + "，" + date(c.sent)}
-                {...(i === 0 ? swipe(c.id) : {})}
-                style={
-                  {
-                    "--x": x + "%",
-                    "--y": y + "%",
-                    "--r": r + "deg",
-                    zIndex: scatter.length - i,
-                    animationDelay: i * 0.06 + "s",
-                  } as CSSProperties
-                }
-              >
-                <Art card={c} env read={c.opened} res={1} />
-                <span className="tag">
-                  {label(c)} · {date(c.sent)}
-                </span>
-              </a>
-            );
-          })}
+          {/* Drawn in a fixed order and placed by rank: moving a card in
+              the DOM would replay its drop animation. A card swiped under
+              more than the pile shows stays, unseen, rather than vanish
+              mid-flight. */}
+          {inbox
+            .filter((c) => {
+              const at = list.indexOf(c);
+              return at < scatter.length || back.includes(c.id);
+            })
+            .map((c, n) => {
+              const at = list.indexOf(c);
+              const hidden = at >= scatter.length;
+              const [x, y, tilt] = scatter[Math.min(at, scatter.length - 1)];
+              // Each flap's point leans a little out toward the side its card
+              // sits on: a closed flap points down, an open one up, so they
+              // turn opposite ways.
+              const r =
+                x === 0
+                  ? tilt
+                  : Math.abs(tilt) * (x < 0 ? 1 : -1) * (c.opened ? -1 : 1);
+              return (
+                <a
+                  className={
+                    "letter" +
+                    (c.opened ? " read" : " unread") +
+                    (hidden ? " under" : "")
+                  }
+                  key={c.id}
+                  href={"/read/" + c.id}
+                  aria-label={label(c) + "，" + date(c.sent)}
+                  aria-hidden={hidden || undefined}
+                  tabIndex={hidden ? -1 : undefined}
+                  {...(at === 0 ? swipe(c.id) : {})}
+                  style={
+                    {
+                      "--x": x + "%",
+                      "--y": y + "%",
+                      "--r": r + "deg",
+                      zIndex: hidden ? 0 : scatter.length - at,
+                      animationDelay: n * 0.06 + "s",
+                    } as CSSProperties
+                  }
+                >
+                  <Art card={c} env read={c.opened} res={1} />
+                  <span className="tag">
+                    {label(c)} · {date(c.sent)}
+                  </span>
+                </a>
+              );
+            })}
         </div>
       )}
-      {list.length > scatter.length && (
+      {list.length > 0 && (
         <div className="desk-foot">
           {/* Every card, laid out in order, is the menu's "received" page. */}
           <a className="link" href="/mail/in">
@@ -154,26 +171,35 @@ function useSwipe(away: (id: string) => void) {
       drag.current = null;
       if (!d?.on) return;
       const el = e.currentTarget;
-      el.style.transition = "transform 0.3s var(--ease)";
       if (Math.abs(d.dx) < 70) {
+        el.style.transition = "transform 0.3s var(--ease)";
         el.style.transform = "";
         return;
       }
+      // One unbroken toss: out to the side, and at its farthest, clear of
+      // the pile, it drops to the bottom and slides back in underneath.
       const side = Math.sign(d.dx);
+      const now = el.style.transform;
+      el.style.transition = "none";
+      el.style.transform = "";
       // No hover lift until the pointer leaves it, or it would pop back on top.
       el.classList.add("thrown");
       el.addEventListener("pointerleave", () => el.classList.remove("thrown"), {
         once: true,
       });
-      el.style.transform = `translateX(${side * 115}%) rotate(${side * 10}deg)`;
-      setTimeout(() => {
-        away(id);
-        // Now under the pile: glide back from the side to its new place.
-        requestAnimationFrame(() => {
-          el.style.transition = "transform 0.45s var(--ease)";
-          el.style.transform = "";
-        });
-      }, 280);
+      el.animate(
+        [
+          { transform: now, easing: "cubic-bezier(0.2, 0.6, 0.35, 1)" },
+          {
+            transform: `translateX(${side * 118}%) rotate(${side * 9}deg)`,
+            offset: 0.42,
+            easing: "cubic-bezier(0.45, 0, 0.2, 1)",
+          },
+          { transform: "none" },
+        ],
+        { duration: 720 },
+      );
+      setTimeout(() => away(id), 720 * 0.42);
     },
     onPointerCancel(e: React.PointerEvent<HTMLElement>) {
       drag.current = null;
