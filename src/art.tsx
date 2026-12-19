@@ -295,6 +295,66 @@ function wrap(c: C, s: string, width: number) {
   }
   return out;
 }
+// Fetches the font pieces a card's words need (nothing for the system sans).
+// Pieces already fetched come from the browser's cache; ones cut off when
+// the page was left are simply asked for again. Settles after at most
+// `wait` ms, so a slow network never holds a card shut for long.
+export function cardFonts(card: Letter, wait = 4000) {
+  const font = card.design.font ?? 0;
+  const text = (card.body ?? "") + (card.signed ?? "");
+  if (font === 1 || !text) return Promise.resolve();
+  const spec = "31px " + cardFont(font);
+  // Before checking: a failed piece counts as "done" to check().
+  revive();
+  if (document.fonts.check(spec, text)) return Promise.resolve();
+  return Promise.race([
+    document.fonts.load(spec, text).then(
+      () => {},
+      () => {},
+    ),
+    new Promise<void>((done) => setTimeout(done, wait)),
+  ]);
+}
+// A font piece whose download failed (the network dropped, the page was
+// backgrounded) stays failed for the life of the page: the browser never
+// asks for it again. Add a fresh copy of each such piece, from the same
+// @font-face rule, so the next load fetches it once more.
+const hands = /Noto Serif TC|LXGW WenKai TC/;
+const flat = (s: string) => s.replace(/["'\s]/g, "").toLowerCase();
+const replaced = new WeakSet<FontFace>();
+function revive() {
+  const dead = [...document.fonts].filter(
+    (f) => f.status === "error" && hands.test(f.family) && !replaced.has(f),
+  );
+  if (!dead.length) return;
+  const rules: CSSFontFaceRule[] = [];
+  for (const sheet of document.styleSheets) {
+    try {
+      for (const r of sheet.cssRules)
+        if (r instanceof CSSFontFaceRule) rules.push(r);
+    } catch {
+      // A sheet from another origin cannot be read; ours always can.
+    }
+  }
+  for (const f of dead) {
+    const rule = rules.find(
+      (r) =>
+        flat(r.style.getPropertyValue("font-family")) === flat(f.family) &&
+        flat(r.style.getPropertyValue("unicode-range")) ===
+          flat(f.unicodeRange),
+    );
+    if (!rule) continue;
+    const fresh = new FontFace(f.family, rule.style.getPropertyValue("src"), {
+      unicodeRange: f.unicodeRange,
+      weight: f.weight,
+      style: f.style,
+      display: "swap",
+    });
+    // A copy we added can go; a rule's own face cannot, so never redo it.
+    if (!document.fonts.delete(f)) replaced.add(f);
+    document.fonts.add(fresh);
+  }
+}
 // The CSS font stack for a card's font choice (see --card-serif, --card-kai).
 function cardFont(font: number) {
   const css = getComputedStyle(document.documentElement);
@@ -579,10 +639,7 @@ export function Art({
         fetched.current !== spec + text
       ) {
         fetched.current = spec + text;
-        document.fonts
-          .load(spec, text)
-          .then(() => live && again())
-          .catch(() => {});
+        cardFonts(card, 20000).then(() => live && again());
       }
     }
     const wait = () => {

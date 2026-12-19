@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PenLine, Link2, Check } from "lucide-react";
 import { mail, type Home, type Box, type Card } from "./api";
-import { Art } from "./art";
+import { Art, cardFonts } from "./art";
 import { go, date, shareLink, ask } from "./ui";
 import { t, lang } from "./i18n";
 // The desk: letters received, dropped in a loose pile.
@@ -42,6 +42,33 @@ export function Mailroom({ home }: { home: Home }) {
   useEffect(() => {
     if (!home.box.name) welcome(home.box);
   }, [home.box]);
+  // Fetch the fonts the unopened cards will need as soon as the desk is up,
+  // and again whenever the app comes back to the screen or back online, so
+  // pieces cut off last time are made up at once.
+  useEffect(() => {
+    let live = true;
+    let busy = false;
+    const todo = inbox.filter((c) => !c.opened).slice(0, 12);
+    const run = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      // All at once, top card first: the browser fetches in parallel and
+      // a piece several cards share is fetched only once.
+      if (live) await Promise.all(todo.map((c) => cardFonts(c, 15000)));
+      busy = false;
+    };
+    void run();
+    const back = () => void run();
+    document.addEventListener("visibilitychange", back);
+    addEventListener("online", back);
+    addEventListener("pageshow", back);
+    return () => {
+      live = false;
+      document.removeEventListener("visibilitychange", back);
+      removeEventListener("online", back);
+      removeEventListener("pageshow", back);
+    };
+  }, [inbox]);
   const write = (
     <div className="write-bar">
       <button type="button" className="primary" onClick={() => go("/write")}>

@@ -4,3 +4,10 @@
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Content-Security-Policy: default-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'
+
+# Built files: named by their content, so a changed file gets a new name.
+# Code, pictures and font pieces hold nothing private; keep them two weeks, so
+# a card's font is downloaded once, not on every visit.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=1209600, immutable

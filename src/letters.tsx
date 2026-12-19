@@ -21,7 +21,7 @@ import {
   PenLine,
 } from "lucide-react";
 import { mail, signedIn, type Home, type Card, type Letter } from "./api";
-import { Art, download, paperTextures, letterTextures } from "./art";
+import { Art, cardFonts, download, paperTextures, letterTextures } from "./art";
 import {
   route,
   key,
@@ -978,6 +978,10 @@ export function Reader({
 }) {
   const [card, change] = useState(initial);
   const [opened, set] = useState(out || !!initial.opened);
+  // While the envelope waits to be opened, fetch the page's font.
+  useEffect(() => {
+    if (!opened) cardFonts(initial);
+  }, [initial, opened]);
   if (!opened)
     return (
       <div className="closed">
@@ -988,6 +992,8 @@ export function Reader({
         <Button
           kind="primary"
           click={async () => {
+            // Any font piece still missing arrives during the opening
+            // animation; the page is redrawn with it before it shows.
             if (route === "c") change(await mail<Card>("open", { token: key }));
             else await mail("read", { id: key });
             set(true);

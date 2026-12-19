@@ -12,6 +12,7 @@ import { t } from "./i18n";
 import "@fontsource/noto-serif-tc/400.css";
 import "@fontsource/lxgw-wenkai-tc/400.css";
 import "./style.css";
+import snow from "./assets/desk-snow.webp";
 
 // Opened from the home screen, iOS sizes svh as if Safari's toolbars were
 // still there, leaving a band empty at the bottom. There the page takes the
@@ -186,6 +187,11 @@ async function boot() {
   parse();
   arrived();
   root.render(<p className="loading">{t("正在開啟信箱…")}</p>);
+  // Fetch and decode the snowy painting while the mailbox loads, so the
+  // desk appears whole instead of painting in from the top.
+  const art = new Image();
+  art.src = snow;
+  const painted = art.decode().catch(() => {});
   const email = await identity();
   if (email) await bringAlong();
   const home = await mail<Home>("home");
@@ -195,6 +201,8 @@ async function boot() {
       : route === "c"
         ? await mail<Card>("peek", { token: key })
         : undefined;
+  // Wait for the painting, but never more than a moment past the data.
+  await Promise.race([painted, new Promise((r) => setTimeout(r, 1500))]);
   root.render(<App home={home} extra={extra} email={email} />);
 }
 boot().catch((e) =>

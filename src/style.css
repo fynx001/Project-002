@@ -98,7 +98,7 @@ body::before {
 .desk-mode body::before {
   background:
     linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
-    url("./assets/desk-snow.jpg") center / cover no-repeat #2a1c14;
+    url("./assets/desk-snow.webp") center / cover no-repeat #2a1c14;
 }
 .desk-mode .logo {
   color: #f3e6cf;
@@ -211,6 +211,16 @@ small {
   margin-top: 40vh;
   color: var(--muted);
   font-family: var(--sans);
+}
+/* Opening: the desk's dark ground (its colour under the 30% veil), so the
+   painting fades in over the same tone rather than after a pale page. */
+.booting body::before {
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
+    #2a1c14;
+}
+.booting .loading {
+  color: rgba(243, 230, 207, 0.72);
 }
 canvas {
   display: block;
@@ -2162,7 +2172,7 @@ html.locked body {
   inset: -80px;
   background:
     linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
-    url("./assets/desk-snow.jpg") center / cover no-repeat #2a1c14;
+    url("./assets/desk-snow.webp") center / cover no-repeat #2a1c14;
   filter: blur(36px) saturate(1.1);
 }
 /* Writing sits under the desk's dark veil: lift labels, steps and rings. */
