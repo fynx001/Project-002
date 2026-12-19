@@ -594,6 +594,14 @@ export function Editor({
   // Replays the preview's unsealing.
   const [run, replay] = useState(0);
   const step = Math.floor(at);
+  // Each bar's glint starts when that bar turns gold, so they drift apart;
+  // put them all on one clock, so a single glint runs along the filled rod.
+  useEffect(() => {
+    for (const fill of document.querySelectorAll(".steps .fill"))
+      for (const a of fill.getAnimations())
+        if (a instanceof CSSAnimation && a.animationName === "rod-gleam")
+          a.startTime = 0;
+  }, [at]);
   const [done, finish] = useState(kept?.done);
   // Whether this device already gets notices: then the link to turn them
   // on is left out once the card is done.
@@ -680,13 +688,36 @@ export function Editor({
       }
     >
       {to && <span className="to-chip">{t("寫給 {to}", { to })}</span>}
-      <ol className="steps">
+      <ol
+        className="steps"
+        // How much is filled, in bars (the style step's cover half is 0.5),
+        // and the gaps inside it: the gold runs over just that length.
+        style={
+          {
+            "--done": step + (step === 0 && at < 0.5 ? 0.5 : 1),
+            "--gaps": step,
+          } as React.CSSProperties
+        }
+      >
         {steps.map((s, i) => (
           <li key={s} className={i === step ? "now" : i < step ? "past" : ""}>
             <span className="bar">
               <span
                 className="fill"
-                style={{ width: Math.min(1, Math.max(0, at - i)) * 100 + "%" }}
+                // The step in hand is filled the moment you arrive on it;
+                // the style step in two halves: cover half, envelope full.
+                style={{
+                  width:
+                    (i < step
+                      ? 1
+                      : i > step
+                        ? 0
+                        : i === 0 && at < 0.5
+                          ? 0.5
+                          : 1) *
+                      100 +
+                    "%",
+                }}
               />
             </span>
             <span className="num">{i + 1}</span>

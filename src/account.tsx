@@ -404,7 +404,6 @@ export function Menu({
             </button>
             {email ? (
               <a className="keep linked" href="/settings" onClick={shut}>
-                <i />
                 {email}
                 <ChevronRight />
               </a>

@@ -87,8 +87,18 @@ body::before {
 .desk-mode {
   --ink: #f6efe2;
   --muted: #fffaf2;
-  /* One candle gold for every accent on the dark pages. */
-  --gold: #f0cf8a;
+  /* One gold for every accent on the dark pages, taken from the share
+     pill's brushed gold: --gold-metal for fills (bright at the left,
+     deepening right, side to side only), --gold for text and rings. */
+  --gold: #f2cf80;
+  --gold-metal: linear-gradient(
+    100deg,
+    #f6de9a 0%,
+    #f4d993 15%,
+    #edcb7d 45%,
+    #e0b866 75%,
+    #d6ac5a 100%
+  );
   --line: rgba(255, 240, 220, 0.12);
   --action-text: var(--snow);
   color-scheme: dark;
@@ -1478,13 +1488,15 @@ header .actions {
   width: 16px;
   height: 16px;
 }
-/* The share pill is flat gold (the app's candlelight gold); now and then a glint
-   of light runs across it, as on metal. No gradient, edge or shadow. */
+/* The share pill is solid gold, like brushed metal: brightest at its
+   left end, warming and deepening toward the right, all side to side, so
+   it stays flat (no top-to-bottom shading, edge or shadow). The colours sit
+   halfway between the candlelight gold and a brass gold: warm, not dull.
+   Now and then a glint of light runs across it. */
 html.desk-mode .link-pill,
 html.desk-mode .link-pill:enabled:hover {
-  /* Candlelight gold, a little see-through; soft brown lettering. */
-  background: rgba(240, 207, 138, 0.82);
-  color: #6b4e2a;
+  background: var(--gold-metal);
+  color: #5e4425;
   box-shadow: none;
 }
 .link-pill {
@@ -1968,13 +1980,6 @@ html.locked body {
   opacity: 0.85;
   overflow-wrap: anywhere;
 }
-.linked i {
-  width: 9px;
-  height: 9px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 2px solid #e8c25a;
-}
 .drawer-top > div {
   flex: 1;
   min-width: 0;
@@ -2198,10 +2203,58 @@ html.locked body {
   color: var(--gold);
 }
 .write-mode .steps .now .bar {
-  background: rgba(232, 197, 128, 0.75);
+  background: rgba(237, 203, 125, 0.4);
 }
-.write-mode .steps .now .fill {
-  background: var(--gold);
+/* The filled bars are one gold rod: the gradient, and the glint that runs
+   along it now and then, span exactly what is filled so far (--len: --done
+   bars of the row's three, plus the 6px gaps between them), each bar
+   showing its own stretch. --off is where a bar starts within the row. */
+.write-mode .steps {
+  container-type: inline-size;
+  --len: calc(var(--done, 1) * (100cqw - 12px) / 3 + var(--gaps, 0) * 6px);
+}
+.write-mode .steps li:nth-child(2) {
+  --off: calc((100cqw - 12px) / 3 + 6px);
+}
+.write-mode .steps li:nth-child(3) {
+  --off: calc((100cqw - 12px) * 2 / 3 + 12px);
+}
+.write-mode .steps :is(.now, .past) .fill {
+  background-image:
+    linear-gradient(
+      100deg,
+      transparent 40%,
+      rgba(255, 252, 238, 0.85) 50%,
+      transparent 60%
+    ),
+    var(--gold-metal);
+  background-size:
+    calc(var(--len) * 2.5) 100%,
+    /* 1px over, so rounding never leaves a pale sliver at the end. */
+    calc(var(--len) + 1px) 100%;
+  background-repeat: no-repeat;
+  background-position:
+    calc(var(--len) * -1.95 - var(--off, 0px)) 0,
+    calc(-1 * var(--off, 0px)) 0;
+  animation: rod-gleam 6s ease-in-out infinite;
+}
+@keyframes rod-gleam {
+  0% {
+    background-position:
+      calc(var(--len) * -1.95 - var(--off, 0px)) 0,
+      calc(-1 * var(--off, 0px)) 0;
+  }
+  35%,
+  100% {
+    background-position:
+      calc(var(--len) * 0.45 - var(--off, 0px)) 0,
+      calc(-1 * var(--off, 0px)) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .write-mode .steps :is(.now, .past) .fill {
+    animation: none;
+  }
 }
 .write-mode .drawer .stamps button,
 .write-mode .drawer .swatches.papers small {
@@ -2692,7 +2745,7 @@ input:focus-visible {
   color: rgba(255, 250, 242, 0.7);
 }
 .desk-mode .mail-list i.new {
-  background: var(--gold);
+  background: var(--gold-metal);
 }
 .desk-mode .none,
 .desk-mode main > small {
