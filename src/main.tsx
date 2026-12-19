@@ -41,14 +41,33 @@ const typing = () =>
     "textarea, input:not([type=checkbox]):not([type=radio]), [contenteditable]",
   );
 let calm = 0;
+// On the home screen the window's height can be read while the keyboard is
+// still sliding away, or on waking from the background, and come out short:
+// the page then stays squeezed at the top. The window there never really
+// gets shorter at the same width, so the tallest height seen is kept until
+// the width changes (a turn of the phone).
+let wide = 0;
 const measure = () => {
   if (typing()) return;
-  calm = standalone ? innerHeight : probe.offsetHeight;
-  if (standalone) html.style.setProperty("--screen", calm + "px");
+  if (!standalone) {
+    calm = probe.offsetHeight;
+    return;
+  }
+  if (innerWidth !== wide) {
+    wide = innerWidth;
+    calm = 0;
+  }
+  calm = Math.max(calm, innerHeight);
+  html.style.setProperty("--screen", calm + "px");
 };
 measure();
 addEventListener("resize", measure);
 addEventListener("orientationchange", () => setTimeout(measure, 300));
+addEventListener("pageshow", measure);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) setTimeout(measure, 300);
+});
+visualViewport?.addEventListener("resize", () => setTimeout(measure, 100));
 addEventListener("focusin", () => {
   if (typing() && calm) html.style.setProperty("--screen", calm + "px");
 });
