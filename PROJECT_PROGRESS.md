@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- [x] 2026-12-19 Google 選帳號畫面原本顯示「繼續使用 hmktktkakciassfigicv.supabase.co」。新增直接向 Google 登入：建置變數 VITE_GOOGLE_CLIENT_ID 有值時，網站自己導去 Google（response_type=id_token、nonce 以 SHA-256 傳給 Google、state 防偽造），回到 /google 後以 signInWithIdToken 交給 Supabase，再回原頁；拒絕或失敗時把原因帶回原頁，登入頁照舊顯示。沒有這個變數就走原本的 Supabase 轉跳（還原只要刪掉變數再重新建置）。本機以 Playwright 模擬 Google 與 Supabase（https 假網域）：Google 收到正確 client_id、redirect_uri https://app.test/google、nonce 雜湊相符；登入後 carry → merge 照常執行並回到 /settings；access_denied 回到 /settings 顯示「Google 登入沒有完成：access_denied」。npm test 6/6、browser.mjs 通過。待使用者在 Google Cloud 加重新導向 URI、在 Cloudflare 加建置變數後，正式站實測（含 IG、LINE 內建瀏覽器）。
 - [x] 2026-12-19 加到主畫面時，畫面偶爾縮在上半部（主頁、書寫、寄出步驟下半空白）：鍵盤收起途中或從背景回來時量到的視窗高度偏短，之後就一直沿用。改為同一寬度下保留量過的最大高度，寬度改變（轉向）才重量；另在 pageshow、回到前景、visualViewport 改變時重量。本機以 Playwright 模擬 standalone：844 → 500 → 844 皆維持 844px，轉橫為 390px。npm test 6/6、browser.mjs 通過；iPhone 實機待確認。
 - [x] 2026-12-19 登入頁說明換成使用者挑的「登入後，之前寫過、收過的卡片都會一起留著。」英日同步。
 - [x] 2026-12-19 卡片字太小、字型套不上的根因：art.tsx 在量完字後才改畫布尺寸，改尺寸會重設 context，實際用預設 10px sans 畫字。改尺寸後重設 font，字約放大 3 倍，三種字型也真的套上（iPhone 上中文明體／等寬仍會退回蘋方，見待辦）。本機截圖確認。

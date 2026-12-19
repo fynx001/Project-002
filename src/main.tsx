@@ -13,7 +13,7 @@ import {
   SignIn,
   Faq,
 } from "./account";
-import { arrived, bringAlong } from "./google";
+import { arrived, bringAlong, landed } from "./google";
 import { t } from "./i18n";
 // The card's two downloadable hands, split by character range so a card
 // fetches only the pieces holding the characters it uses.
@@ -213,6 +213,7 @@ async function boot() {
     ["/", "/inbox", "/design", "/share", "/account"].includes(location.pathname)
   )
     history.replaceState(null, "", "/desk" + location.search + location.hash);
+  await landed();
   parse();
   arrived();
   root.render(<p className="loading">{t("正在開啟信箱…")}</p>);

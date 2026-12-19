@@ -49,11 +49,85 @@ export async function google(back = location.pathname) {
     location.assign(back);
     return;
   }
+  if (direct) return toGoogle(back);
   const { error } = await client.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: location.origin + back },
   });
   if (error) throw error;
+}
+// Going through Supabase, Google's account picker names Supabase's address.
+// With the Google client's id in the build (VITE_GOOGLE_CLIENT_ID), the page
+// asks Google itself for a signed ID token, returned to /google on this site,
+// and hands it to Supabase: the picker then names this site. Without the id,
+// sign-in goes through Supabase as before, so removing it undoes this.
+const direct = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+const landing = () => location.origin + "/google";
+const random = () =>
+  [...crypto.getRandomValues(new Uint8Array(24))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+async function toGoogle(back: string) {
+  const nonce = random();
+  const state = random();
+  sessionStorage.setItem("google", JSON.stringify({ nonce, state, back }));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(nonce),
+  );
+  const hashed = [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.search = new URLSearchParams({
+    client_id: direct!,
+    redirect_uri: landing(),
+    response_type: "id_token",
+    scope: "openid email profile",
+    nonce: hashed,
+    state,
+  }).toString();
+  location.assign(url.href);
+}
+// Back from Google on /google: sign in with the token, then go on to the
+// page sign-in started from. A refusal is carried there in the address, for
+// returned() to show.
+export async function landed() {
+  if (location.pathname !== "/google") return;
+  const q = new URLSearchParams(location.hash.slice(1));
+  let saved: { nonce?: string; state?: string; back?: string } = {};
+  try {
+    saved = JSON.parse(sessionStorage.getItem("google") || "{}");
+  } catch {}
+  sessionStorage.removeItem("google");
+  const back = saved.back?.startsWith("/") ? saved.back : "/desk";
+  const token = q.get("id_token");
+  if (!client || !token || !saved.nonce || q.get("state") !== saved.state) {
+    const error = q.get("error") ?? (token ? "state_mismatch" : "");
+    history.replaceState(
+      null,
+      "",
+      back + (error ? "#" + new URLSearchParams({ error }) : ""),
+    );
+    return;
+  }
+  history.replaceState(null, "", back);
+  const { error } = await client.auth.signInWithIdToken({
+    provider: "google",
+    token,
+    nonce: saved.nonce,
+  });
+  if (error)
+    history.replaceState(
+      null,
+      "",
+      back +
+        "#" +
+        new URLSearchParams({
+          error: "signin",
+          error_description: error.message,
+        }),
+    );
 }
 export async function signOut() {
   if (client) await client.auth.signOut();
