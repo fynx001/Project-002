@@ -15,13 +15,37 @@ import "./style.css";
 const standalone =
   matchMedia("(display-mode: standalone)").matches ||
   !!(navigator as { standalone?: boolean }).standalone;
-if (standalone) {
-  const fit = () =>
-    document.documentElement.style.setProperty("--screen", innerHeight + "px");
-  fit();
-  addEventListener("resize", fit);
-  addEventListener("orientationchange", () => setTimeout(fit, 300));
-}
+// Some in-app browsers (LINE on some phones) shrink the whole window, svh
+// included, when the keyboard opens, squeezing the writing sheet to a stamp.
+// While typing, the page keeps the height it had before the keyboard came up.
+const html = document.documentElement;
+const probe = document.createElement("div");
+probe.style.cssText =
+  "position:fixed;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none";
+document.body.append(probe);
+const typing = () =>
+  !!document.activeElement?.matches(
+    "textarea, input:not([type=checkbox]):not([type=radio]), [contenteditable]",
+  );
+let calm = 0;
+const measure = () => {
+  if (typing()) return;
+  calm = standalone ? innerHeight : probe.offsetHeight;
+  if (standalone) html.style.setProperty("--screen", calm + "px");
+};
+measure();
+addEventListener("resize", measure);
+addEventListener("orientationchange", () => setTimeout(measure, 300));
+addEventListener("focusin", () => {
+  if (typing() && calm) html.style.setProperty("--screen", calm + "px");
+});
+addEventListener("focusout", () =>
+  setTimeout(() => {
+    if (typing()) return;
+    if (!standalone) html.style.removeProperty("--screen");
+    measure();
+  }, 50),
+);
 function App({
   home: initial,
   extra,

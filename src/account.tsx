@@ -68,11 +68,7 @@ export function SignIn() {
     <>
       <Title>{t("登入")}</Title>
       <section className="panel sign-in">
-        <p>
-          {t(
-            "登入後就能在主頁收卡片，換裝置也找得回來。之前寫過、收過的卡片會一起帶進帳號。",
-          )}
-        </p>
+        <p>{t("登入後，之前寫過、收過的卡片都會一起留著。")}</p>
         {failed && (
           <p className="error" role="alert">
             {failed}

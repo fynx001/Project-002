@@ -364,6 +364,9 @@ function letter(c: C, l: Letter, env: boolean, open = false, read = false) {
   c.canvas.width = Math.ceil(600 * scale);
   c.canvas.height = Math.ceil(height * scale);
   c.scale(scale, scale);
+  // Resizing the canvas resets its state: set the font again, or the page
+  // is written in the browser's default 10px sans.
+  c.font = 18 * S + "px " + family;
   const color = [green, "#343544", "#913a35", "#31548b"][ink];
   // The letter sheet: the chosen paper scaled to the page width, repeating down.
   const tex = letterArt[paper] ?? letterArt[0];
@@ -625,8 +628,40 @@ export function download(id: string, card: Letter) {
   face(c, card.design.cover ?? 0, 380);
   c.restore();
   c.drawImage(page, 0, coverH);
+  const url = out.toDataURL("image/png");
+  const name = id + ".png";
+  // On a phone a link download goes nowhere useful (and nowhere at all in
+  // LINE or Instagram): hand the picture to the share sheet, whose 儲存影像
+  // puts it in Photos. Built synchronously so the tap still counts.
+  if (matchMedia("(pointer: coarse)").matches) {
+    const bytes = Uint8Array.from(atob(url.split(",")[1]), (ch) =>
+      ch.charCodeAt(0),
+    );
+    const file = new File([bytes], name, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file] }).catch((e: Error) => {
+        if (e.name !== "AbortError") hold(url);
+      });
+      return;
+    }
+    hold(url);
+    return;
+  }
   const a = document.createElement("a");
-  a.download = id + ".png";
-  a.href = out.toDataURL();
+  a.download = name;
+  a.href = url;
   a.click();
+}
+// Where neither works, show the picture itself to be saved by a long press.
+function hold(url: string) {
+  const sheet = document.createElement("div");
+  sheet.className = "hold";
+  const img = new Image();
+  img.src = url;
+  img.alt = t("卡片");
+  const tip = document.createElement("p");
+  tip.textContent = t("長按圖片即可儲存");
+  sheet.append(img, tip);
+  sheet.onclick = (e) => e.target !== img && sheet.remove();
+  document.body.append(sheet);
 }

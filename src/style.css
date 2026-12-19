@@ -2775,3 +2775,36 @@ html.menu-page main > .scroll {
 html.menu-page main > .scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* A downloaded card shown whole, for a long press to save it. */
+.hold {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: calc(var(--safe-top) + 20px) 22px
+    calc(env(safe-area-inset-bottom) + 20px);
+  background: rgba(20, 16, 12, 0.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: fade-in 0.2s ease;
+}
+.hold img {
+  max-width: 100%;
+  min-height: 0;
+  flex: 0 1 auto;
+  object-fit: contain;
+  border-radius: 4px;
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+.hold p {
+  margin: 0;
+  font: 500 15px var(--sans);
+  color: #fff;
+  opacity: 0.85;
+}
