@@ -372,6 +372,7 @@ const words: Record<string, [string, string]> = {
   薑餅人: ["Gingerbread", "ジンジャーブレッド"],
   胡桃鉗: ["Nutcracker", "くるみ割り人形"],
   泡湯雪人: ["Hot-spring snowman", "温泉雪だるま"],
+  聖誕老人: ["Santa", "サンタクロース"],
   日戳: ["Date stamp", "日付印"],
   波浪: ["Waves", "波形"],
   節慶: ["Holiday", "ホリデー"],

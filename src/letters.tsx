@@ -48,7 +48,15 @@ import {
 import { pushState } from "./push";
 import { t } from "./i18n";
 const steps = ["樣式", "書寫", "寄出"];
-const covers = ["聖誕樹", "小狗燈串", "星星貓", "薑餅人", "胡桃鉗", "泡湯雪人"];
+const covers = [
+  "聖誕樹",
+  "小狗燈串",
+  "星星貓",
+  "薑餅人",
+  "胡桃鉗",
+  "泡湯雪人",
+  "聖誕老人",
+];
 const marks = ["日戳", "波浪", "節慶", "無"];
 const envelopes = ["一般", "牛皮", "直紋", "棉紙"];
 // Defaults come first in each picker; stored numbers stay the same.
@@ -56,7 +64,7 @@ const papersFirst = [3, 1, 2, 0];
 // Writing paper starts on plain white, listed first; envelopes on cotton.
 const sheetsFirst = [0, 3, 1, 2];
 const marksFirst = [3, 0, 1, 2];
-const coversShown = [0, 1, 2, 4, 3, 5];
+const coversShown = [0, 1, 2, 4, 3, 5, 6];
 // Options drawn as perforated stamps, like a stamp album.
 function Stamps({
   label,

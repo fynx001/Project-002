@@ -7,6 +7,7 @@ import cat from "./assets/cover-cat.jpg";
 import gingerbread from "./assets/cover-gingerbread.jpg";
 import nutcracker from "./assets/cover-nutcracker.jpg";
 import snowman from "./assets/cover-snowman.jpg";
+import santa from "./assets/cover-santa.jpg";
 import plain from "./assets/paper-plain.jpg";
 import kraft from "./assets/paper-kraft.jpg";
 import laid from "./assets/paper-laid.jpg";
@@ -82,7 +83,10 @@ const load = (src: string) => {
   img.src = src;
   return img;
 };
-const coverArt = [tree, dog, cat, gingerbread, nutcracker, snowman].map(load);
+// Ten at most: the database takes a design value as one digit.
+const coverArt = [tree, dog, cat, gingerbread, nutcracker, snowman, santa].map(
+  load,
+);
 // Envelope papers: plain, kraft, laid, cotton. Colours stand in until loaded.
 // The editor's sheet width the letter page is laid out against.
 // Envelopes are paper: every corner, the flap's point included, softened a
