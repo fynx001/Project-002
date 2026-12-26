@@ -56,6 +56,7 @@ const covers = [
   "胡桃鉗",
   "泡湯雪人",
   "聖誕老人",
+  "手繪聖誕樹",
 ];
 const marks = ["日戳", "波浪", "節慶", "無"];
 const envelopes = ["一般", "牛皮", "直紋", "棉紙"];
@@ -64,7 +65,7 @@ const papersFirst = [3, 1, 2, 0];
 // Writing paper starts on plain white, listed first; envelopes on cotton.
 const sheetsFirst = [0, 3, 1, 2];
 const marksFirst = [3, 0, 1, 2];
-const coversShown = [0, 1, 2, 4, 3, 5, 6];
+const coversShown = [0, 1, 2, 4, 3, 5, 6, 7];
 // Options drawn as perforated stamps, like a stamp album.
 function Stamps({
   label,

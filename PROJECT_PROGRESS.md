@@ -4,6 +4,7 @@
 
 ## 已完成
 
+- [x] 2026-12-26 新增第 8 張封面「手繪聖誕樹」（使用者提供，src/assets/cover-painted-tree.jpg 1200×760，英日 Painted tree／手描きのツリー），排在選單最後。封面上限 10 張，剩 2 張。本機選取後預覽與選單截圖正常；npm test 6/6、browser.mjs 通過。
 - [x] 2026-12-23 新增第 7 張封面「聖誕老人」（使用者提供，src/assets/cover-santa.jpg 1200×760，英日 Santa／サンタクロース），排在封面選單最後。design 數值在資料庫限一位數，封面最多 10 張。本機選取後立體預覽與選單截圖正常；npm test 6/6、browser.mjs 通過。
 - [x] 2026-12-19 分享連結在 LINE 只顯示正方形圖示加灰邊：新增 public/og.jpg（1200×630，由信箱水彩原圖全寬、從 y=225 起切，旗子頂端與松鼠都在畫面內），index.html 加 og:title、og:image（絕對網址）與尺寸、twitter:card。LINE 對同一網址的預覽會快取，已傳過的連結可能仍顯示舊圖。待推上後在 LINE 實測。
 - [x] 2026-12-19 Safari 打開整頁沒有樣式（使用者回報）：查到正式站對不存在的 /assets/ 檔案回傳 index.html，且套上 /assets/* 的兩週 immutable 快取（curl /assets/nonexistent-XYZ.css 得 200 text/html）。部署更新途中，新頁面向還是舊版的伺服器要新的 CSS，就會拿到 HTML，Safari 把它當成那份 CSS 存兩週。修正：wrangler not_found_handling 改 none，由 worker/site.js 處理找不到的路徑：頁面路徑回 index.html（no-store），/a/、/assets/ 或有副檔名的路徑回 404 no-store；建置檔目錄由 /assets/ 改為 /a/，已存到壞檔的手機會改抓新檔名。本機 wrangler dev 驗證：/desk、/u/abc、/c/x、/ 為 200 HTML no-store；/a/ 下的 CSS 200 immutable；/a/missing.css 與舊 /assets/… 為 404 no-store；圖示 200。
